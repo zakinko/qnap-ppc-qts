@@ -26,12 +26,12 @@ for m in 64; do
 	    -no-reboot -kernel $K/zImage.chrp -initrd $V/ird.xz \
 	    -append "console=ttyS0 panic=1 t=hello" \
 	    -d guest_errors,unimp,int -trace 'vof_*' -D /w/trace > /w/regs 2>&1 || true
-	tr -d '\r' < /w/look.log | tail -n 40
+	tr -d '\r' < /w/look.log | tail -n 90
 	echo "--- registers"
 	grep -aE 'NIP|LR |SRR0|DAR|GPR00|MSR' /w/regs || cat /w/regs
 	echo "--- firmware"
 	wc -l < /w/trace
-	grep -v 'claim\|avail\|prop\|hypercall' /w/trace | tail -n 60 | cut -c1-200
+	grep -v 'claim\|avail\|prop\|hypercall' /w/trace | uniq | tail -n 60 | cut -c1-200
 	# the functions that the return addresses are in
 	{
 		sed -n 's/.*LR \([0-9a-f]*\).*/\1/p' /w/regs

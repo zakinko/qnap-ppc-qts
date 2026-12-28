@@ -1,0 +1,19 @@
+The device tree that QEMU gives with its own firmware for the pegasos2 has no
+#size-cells in the root.  early_init_dt_scan_root() warns of it, and that is a
+trap before there is a handler for one: the kernel stops without a word.
+
+--- a/arch/powerpc/kernel/prom_init.c
++++ b/arch/powerpc/kernel/prom_init.c
+@@ -2840,6 +2840,12 @@
+ 			prop[0] &= ~0x5;
+ 			prom_setprop(ph, name, "class-code", prop, sizeof(u32));
+ 		}
++	}
++
++	/* the root that QEMU makes has no #size-cells */
++	if (prom_getproplen(prom.root, "#size-cells") == PROM_ERROR) {
++		prop[0] = cpu_to_be32(1);
++		prom_setprop(prom.root, "/", "#size-cells", prop, sizeof(u32));
+ 	}
+ }
+ 
