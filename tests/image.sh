@@ -80,6 +80,7 @@ for o in Os O2; do
 	src=/w/db-$o/dropbear-2026.95
 	mkdir -p /w/db-$o
 	tar xf /w/dropbear-2026.95.tar.bz2 -C /w/db-$o
+	echo '#define DROPBEAR_SVR_PASSWORD_AUTH 0' > $src/localoptions.h
 	(cd $src && ./configure --host=$T --disable-zlib --disable-lastlog \
 	    --disable-utmp --disable-wtmp --disable-pututline \
 	    CC="$T-gcc --sysroot=$S" CFLAGS=-$o &&

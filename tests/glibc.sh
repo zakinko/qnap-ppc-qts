@@ -13,11 +13,13 @@ echo "b1a911cdcc17b9c0f3e0ea75430f2e3a96a1ce25cef830fa6b48e7a717f822d2ebec53420f
     sha512sum -c
 tar xf dropbear-$v.tar.bz2
 cd dropbear-$v
+# the libcrypt for ppc is not in Ubuntu; image.sh leaves it out as well
+echo '#define DROPBEAR_SVR_PASSWORD_AUTH 0' > localoptions.h
 { ./configure --host=$T --disable-zlib --disable-lastlog --disable-utmp \
     --disable-wtmp --disable-pututline CFLAGS=-Os && make PROGRAMS=dropbear; } \
     > ../glibc.log 2>&1 || { tail -n 40 ../glibc.log; exit 1; }
 $T-strip -o "$w/glibc/dropbear" dropbear
-for l in ld.so.1 libc.so.6 libcrypt.so.1; do
+for l in ld.so.1 libc.so.6; do
 	f=$(find /usr/$T/lib /usr/lib/$T /lib/$T -name $l 2>/dev/null | head -n 1)
 	[ -z "$f" ] || cp -L "$f" "$w/glibc/lib/"
 done
