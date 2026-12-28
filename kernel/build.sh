@@ -49,7 +49,7 @@ for k in ts101 vm; do
 	echo "== $k: asked for, and not there"
 	grep '=[ym]$' "../$k.frag" | grep -vxFf "$o/.config" || true
 	make -s O="$o" -j"$(nproc)" vmlinux modules
-	[ $k = vm ] || make -s O="$o" -j"$(nproc)" zImage
+	make -s O="$o" -j"$(nproc)" zImage
 	make -s O="$o" INSTALL_MOD_PATH="$w/kernel/$k" INSTALL_MOD_STRIP=1 \
 	    modules_install
 	rm -f "$w/kernel/$k"/lib/modules/*/build
@@ -59,6 +59,7 @@ for k in ts101 vm; do
 	du -sk "$w/kernel/$k/lib/modules"
 done
 cp ../build-ts101/$b/cuImage.mpc8241-ts101 ../build-ts101/$b/simpleImage.mpc8241-ts101 "$w/kernel/ts101/"
+cp ../build-vm/$b/zImage.chrp "$w/kernel/vm/"
 size=$(stat -c %s "$w/kernel/ts101/cuImage.mpc8241-ts101")
 [ "$size" -le 2097152 ] || { echo "cuImage: $size does not fit" >&2; exit 1; }
 ls -l ../build-ts101/$b/*Image* "$w"/kernel/*/vmlinux

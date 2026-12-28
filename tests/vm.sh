@@ -7,7 +7,7 @@
 set -eu
 apk add -q qemu-system-ppc samba-client coreutils
 V=/w/vm
-K=/w/kernel/vm/vmlinux
+K=/w/kernel/vm/zImage.chrp
 fail=0
 mkdir -p /w/down
 cat > /w/auth <<A
@@ -62,12 +62,13 @@ for t; do
 	[ $t != speed ] || x="-icount shift=2,sleep=off"
 	log=$V/$t.log
 	timeout 900 qemu-system-ppc -M pegasos2 -cpu "${CPU:-603e}" -m 64 \
-	    -display none -serial file:$log -monitor none -no-reboot \
+	    -nodefaults -display none -serial file:$log -monitor none -no-reboot \
 	    -kernel $K -initrd $i -append "console=ttyS0 panic=1 t=$t" \
 	    -device sii3112,id=sata \
 	    -drive if=none,id=d0,format=raw,file=$V/disk.img \
 	    -device ide-hd,drive=d0,bus=sata.0 \
-	    -nic user,model=rtl8139,hostfwd=tcp:127.0.0.1:4450-:445 $x &
+	    -device rtl8139,netdev=n0 \
+	    -netdev user,id=n0,hostfwd=tcp:127.0.0.1:4450-:445 $x &
 	q=$!
 	n=0
 	served=
