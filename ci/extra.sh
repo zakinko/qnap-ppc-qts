@@ -20,6 +20,7 @@ cp -r /etc/apk/keys $S/etc/apk/
 echo /w/pkgs/main > $S/etc/apk/repositories
 apk add -q --root $S --initdb --arch ppc --no-scripts musl-dev \
     linux-headers zlib-dev libgcc libstdc++ openssl-dev
+apk add -q --root $S --arch ppc --no-scripts libatomic || ls /w/pkgs/main/*
 export CC="$T-gcc --sysroot=$S" CXX="$T-g++ --sysroot=$S" AR=$T-ar \
     RANLIB=$T-ranlib STRIP=$T-strip NM=$T-nm LD=$T-ld \
     CFLAGS="-Os -fstack-clash-protection" \
@@ -86,11 +87,12 @@ src community/ksmbd-tools; conf --with-rundir=/run
 
 src main/gmp; conf --enable-assembly=no
 src main/nettle; conf --disable-documentation --disable-openssl
+src main/libtasn1; conf --disable-doc
+src main/libunistring; conf
 src main/gnutls
 conf --disable-doc --disable-tests --disable-tools --disable-cxx \
     --disable-nls --disable-ktls --without-p11-kit --without-idn \
-    --without-brotli --without-zstd --without-tpm2 --without-tpm \
-    --with-included-libtasn1 --with-included-unistring
+    --without-brotli --without-zstd --without-tpm2 --without-tpm
 
 src main/samba
 printf '%s\n' '#!/bin/sh' "exec qemu-ppc -cpu 603e -L $S \"\$@\"" > /w/run
