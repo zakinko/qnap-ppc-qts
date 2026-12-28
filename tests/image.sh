@@ -60,7 +60,7 @@ for a in sh mount sleep mkdir switch_root; do ln -s busybox /w/ird/bin/$a; done
 pack()
 {
 	(cd "$1" && find . $3 | cpio -o -H newc -R 0:0 2>/dev/null) |
-	    xz -9e --check=crc32 > "$2"
+	    xz --check=crc32 --lzma2=preset=9e,dict=1MiB > "$2"
 }
 pack /w/ird $V/ird.xz ""
 # and enough to repair the disk from the network: the whole base

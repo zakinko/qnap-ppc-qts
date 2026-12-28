@@ -69,7 +69,7 @@ for t; do
 	    -device sii3112,id=sata \
 	    -drive if=none,id=d0,format=raw,file=$V/disk.img \
 	    -device ide-hd,drive=d0,bus=sata.0 \
-	    -device rtl8139,netdev=n0 \
+	    -device e1000,netdev=n0 \
 	    -netdev user,id=n0,hostfwd=tcp:127.0.0.1:4450-:445 $x &
 	q=$!
 	n=0
