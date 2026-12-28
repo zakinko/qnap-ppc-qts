@@ -98,6 +98,15 @@ src main/samba
 printf '%s\n' '#!/bin/sh' "exec qemu-ppc -cpu 603e -L $S \"\$@\"" > /w/run
 chmod 755 /w/run
 unset LD
+# the build also starts programs that it has just made: let the kernel find
+# qemu-ppc for them, and let them find the libraries for ppc
+[ -e /proc/sys/fs/binfmt_misc/register ] ||
+    mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+[ -e /proc/sys/fs/binfmt_misc/qemu-ppc ] || printf '%s' \
+    ':qemu-ppc:M::\x7fELF\x01\x02\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x14:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff:/usr/bin/qemu-ppc:F' \
+    > /proc/sys/fs/binfmt_misc/register
+ln -sf $S/lib/ld-musl-powerpc.so.1 /lib/ld-musl-powerpc.so.1
+echo $S/lib:$S/usr/lib > /etc/ld-musl-powerpc.path
 for kind in shared static; do
 	one=
 	[ $kind = shared ] || one="--nonshared-binary=smbd/smbd"
