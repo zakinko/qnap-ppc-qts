@@ -20,6 +20,13 @@ if [ ! -d /w/aports ]; then
 	git -C /w/aports fetch -q --depth 1 \
 	    https://github.com/alpinelinux/aports.git "$(cat ci/aports)"
 	git -C /w/aports checkout -q FETCH_HEAD
+	# say which of its needs are for ppc; without that a cross build
+	# installs all of them for this machine only
+	cat >> /w/aports/main/dropbear/APKBUILD <<'X'
+makedepends_build="autoconf automake"
+makedepends_host="zlib-dev linux-headers utmps-dev utmps-static skalibs-static"
+makedepends="$makedepends_build $makedepends_host"
+X
 fi
 mkdir -p /home/b/.config/abuild
 # bootstrap.sh looks for the keys in the old place
