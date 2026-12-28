@@ -1,0 +1,30 @@
+name: kernel
+# Linux for the board, and with the same choices for a machine that QEMU has.
+on:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      W: /home/runner/w
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: tools
+        run: |
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -qy --no-install-recommends gcc-powerpc-linux-gnu \
+            u-boot-tools bison flex bc libssl-dev libelf-dev > /dev/null
+      - name: build
+        run: sh kernel/build.sh "$W"
+      - uses: actions/cache/save@v6
+        with:
+          path: /home/runner/w/kernel
+          key: kernel-${{ hashFiles('kernel/**') }}

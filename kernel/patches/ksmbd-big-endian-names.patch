@@ -1,0 +1,13 @@
+smb/server: fix file name conversion on big-endian systems
+
+Commit 1da59a18637c of Linux, by ZhangGuoDong, which 6.18.71 does not have.
+Signed-off-by: ZhangGuoDong <zhangguodong@kylinos.cn>
+
+--- a/fs/smb/server/unicode.c
++++ b/fs/smb/server/unicode.c
+@@ -83 +83 @@
+-	len = utf16s_to_utf8s(from, 3, UTF16_LITTLE_ENDIAN, target, 6);
++	len = utf16s_to_utf8s(from, 3, UTF16_HOST_ENDIAN, target, 6);
+@@ -407 +407 @@
+-					UTF16_LITTLE_ENDIAN,
++					UTF16_HOST_ENDIAN,
