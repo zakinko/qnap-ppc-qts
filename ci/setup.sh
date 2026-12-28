@@ -27,6 +27,8 @@ makedepends_build="autoconf automake"
 makedepends_host="zlib-dev linux-headers utmps-dev utmps-static skalibs-static"
 makedepends="$makedepends_build $makedepends_host"
 X
+	# abuild builds a package again when its files are newer
+	find /w/aports -path /w/aports/.git -prune -o -exec touch -h -d 2020-01-01 {} +
 fi
 mkdir -p /home/b/.config/abuild
 # bootstrap.sh looks for the keys in the old place
