@@ -12,7 +12,7 @@ cat > /home/b/boot.sh <<'X'
 export LANG_ADA=false LANG_OBJC=false LANG_GO=false LANG_FORTRAN=false \
     LANG_D=false LANG_JIT=false
 export REPODEST=/w/pkgs CBUILDROOT=/home/b/sysroot-ppc
-cd /w/aports/scripts && exec ./bootstrap.sh ppc "$@"
+cd /w/aports/scripts && exec ./bootstrap.sh -k ppc "$@"
 X
 # one log for each package; only the end of a failed one is shown
 for p in fortify-headers linux-headers "$@"; do

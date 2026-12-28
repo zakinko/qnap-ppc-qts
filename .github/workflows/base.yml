@@ -27,10 +27,10 @@ jobs:
       - name: build
         run: sh ci/alpine.sh "$W" sh ci/base.sh
       - name: owner of the packages
-        if: always()
+        if: success() || failure()
         run: sudo chown -R "$(id -u):$(id -g)" "$W/pkgs"
       - uses: actions/cache/save@v6
-        if: always()
+        if: success() || failure()
         with:
           path: /home/runner/w/pkgs
           key: pkgs-${{ hashFiles('ci/aports') }}-${{ github.run_id }}
