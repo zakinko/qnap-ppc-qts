@@ -37,6 +37,14 @@ mksquashfs $R $V/base.sqsh -comp xz -all-root -noappend -quiet > /dev/null
 ls -l $V/base.sqsh
 
 $T-gcc --sysroot=$S -Os tests/instr.c -o $R/usr/bin/instr
+echo "== with qemu-ppc, as a 603e"
+Q="qemu-ppc -cpu 603e -L $R"
+$Q $R/bin/busybox uname -m
+echo abc | $Q $R/bin/busybox sha256sum
+echo abc | $Q $R/usr/bin/openssl sha256
+$Q $R/usr/bin/openssl version
+$Q $R/usr/sbin/dropbear -V 2>&1
+$Q $R/usr/bin/instr
 cp -a tests/root/. $R/
 chown -R 0:0 $R/t $R/etc
 head -c 9 /dev/urandom | base64 > $R/etc/test-password
