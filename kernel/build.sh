@@ -48,6 +48,11 @@ for k in ts101 vm; do
 	make -s O="$o" KCONFIG_ALLCONFIG="$PWD/../$k.frag" allnoconfig
 	echo "== $k: asked for, and not there"
 	grep '=[ym]$' "../$k.frag" | grep -vxFf "$o/.config" || true
+	# what allnoconfig switched off although it is on by default
+	make -s O="$o.def" KCONFIG_ALLCONFIG="$PWD/../$k.frag" alldefconfig
+	echo "== $k: on by default, and not here"
+	grep '=[ym]$' "$o.def/.config" | grep -vxFf "$o/.config" | tr '\n' ' '
+	echo
 	make -s O="$o" -j"$(nproc)" vmlinux modules
 	make -s O="$o" -j"$(nproc)" zImage
 	make -s O="$o" INSTALL_MOD_PATH="$w/kernel/$k" INSTALL_MOD_STRIP=1 \
@@ -55,6 +60,7 @@ for k in ts101 vm; do
 	rm -f "$w/kernel/$k"/lib/modules/*/build
 	powerpc-linux-gnu-strip -o "$w/kernel/$k/vmlinux" "$o/vmlinux"
 	cp "$o/.config" "$w/kernel/$k/config"
+	cp "$o/System.map" "$w/kernel/$k/"
 	powerpc-linux-gnu-size "$o/vmlinux"
 	du -sk "$w/kernel/$k/lib/modules"
 done

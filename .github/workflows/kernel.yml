@@ -28,3 +28,5 @@ jobs:
         with:
           path: /home/runner/w/kernel
           key: kernel-${{ hashFiles('kernel/**') }}
+      - name: first messages
+        run: sh ci/alpine.sh "$W" sh tests/look.sh
