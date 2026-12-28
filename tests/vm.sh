@@ -62,7 +62,7 @@ for t; do
 	[ $t != speed ] || x="-icount shift=2,sleep=off"
 	log=$V/$t.log
 	timeout 900 qemu-system-ppc -M pegasos2 -cpu "${CPU:-603e}" -m 64 \
-	    -nodefaults -display none -serial file:$log -monitor none -no-reboot \
+	    -display none -serial file:$log -monitor none -no-reboot \
 	    -kernel $K -initrd $i -append "console=ttyS0 panic=1 t=$t" \
 	    -device sii3112,id=sata \
 	    -drive if=none,id=d0,format=raw,file=$V/disk.img \
