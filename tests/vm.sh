@@ -84,7 +84,7 @@ for t; do
 		sleep 1
 		n=$((n + 1))
 		# nothing came up at all
-		if [ $n = 120 ] && ! grep -q "^BOOT" $log; then break; fi
+		if [ $n = 60 ] && ! grep -q "^BOOT" $log; then break; fi
 	done
 	kill $q 2>/dev/null || true
 	wait $q 2>/dev/null || true

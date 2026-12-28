@@ -50,10 +50,7 @@ jobs:
         run: |
           # without the first one there is no sense in the others
           sh ci/alpine.sh "$W" sh tests/vm.sh ${TESTS%% *} || {
-            for c in g2 750cxe_v3.1b; do
-              echo "--- with a $c"
-              sh ci/alpine.sh "$W" env CPU=$c sh tests/vm.sh ${TESTS%% *} || true
-            done
+            sh ci/alpine.sh "$W" sh tests/look.sh
             exit 1
           }
           [ "$TESTS" = "${TESTS#* }" ] ||
