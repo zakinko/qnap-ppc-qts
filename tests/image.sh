@@ -72,7 +72,7 @@ pack $R $V/ram.xz ""
 rm $R/init
 ls -l $V
 
-cp -a /w/extra/. $R/
+[ ! -d /w/extra ] || cp -a /w/extra/. $R/
 mkdir -p $R/lib/modules $R/glibc
 cp -a /w/kernel/vm/lib/modules/. $R/lib/modules/
 cp -a /w/glibc/. $R/glibc/
@@ -90,6 +90,7 @@ for o in Os O2; do
 	$T-strip -o $n $src/dropbear
 	$T-size $n
 done
+mkdir -p $R/opt
 sh tests/scan.sh $R/bin $R/lib $R/usr $R/opt
 
 mkdir -p /w/disk/share
