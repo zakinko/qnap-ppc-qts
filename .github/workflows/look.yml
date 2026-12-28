@@ -1,0 +1,25 @@
+name: look
+# What the kernel of the last kernel build does in QEMU, without a root.
+on:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      W: /home/runner/w
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/kernel
+          key: kernel-${{ hashFiles('kernel/**') }}
+          fail-on-cache-miss: true
+      - run: sh ci/alpine.sh "$W" sh tests/look.sh
