@@ -42,7 +42,7 @@ jobs:
       - name: dropbear with glibc
         run: |
           sudo apt-get update -q > /dev/null
-          sudo apt-get install -qy --no-install-recommends gcc-powerpc-linux-gnu > /dev/null
+          sudo apt-get install -qy --no-install-recommends gcc-powerpc-linux-gnu libc6-dev-powerpc-cross > /dev/null
           sh tests/glibc.sh "$W"
       - name: image
         run: sh ci/alpine.sh "$W" sh tests/image.sh
