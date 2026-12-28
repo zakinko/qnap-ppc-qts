@@ -37,6 +37,10 @@ K
 echo 'obj-$(CONFIG_QNAP_TS101)	+= qnapts.o' >> $p/Makefile
 sed -i 's/^src-plat-\$(CONFIG_EMBEDDED6xx) += /&cuboot-824x.c simpleboot.c /
 /^image-\$(CONFIG_STORCENTER)/a image-$(CONFIG_QNAP_TS101)	+= cuImage.mpc8241-ts101 simpleImage.mpc8241-ts101' $b/Makefile
+# U-Boot knows gzip only, and with that the kernel does not fit the 2 MB that it
+# has in the flash: let the wrapper unpack xz
+sed -i '/^    \*-mpc824\*)$/i\    *-mpc8241-ts101)\n        platformo=$object/cuboot-824x.o\n        compression=.xz\n        ;;' $b/wrapper
+grep -A 3 'mpc8241-ts101' $b/wrapper
 
 for k in ts101 vm; do
 	o=../build-$k
@@ -54,7 +58,9 @@ for k in ts101 vm; do
 	powerpc-linux-gnu-size "$o/vmlinux"
 	du -sk "$w/kernel/$k/lib/modules"
 done
-cp ../build-ts101/$b/cuImage.mpc8241-ts101 ../build-ts101/$b/simpleImage.mpc8241-ts101 "$w/kernel/ts101/" || true
+cp ../build-ts101/$b/cuImage.mpc8241-ts101 ../build-ts101/$b/simpleImage.mpc8241-ts101 "$w/kernel/ts101/"
+size=$(stat -c %s "$w/kernel/ts101/cuImage.mpc8241-ts101")
+[ "$size" -le 2097152 ] || { echo "cuImage: $size does not fit" >&2; exit 1; }
 ls -l ../build-ts101/$b/*Image* "$w"/kernel/*/vmlinux
 xz -9e --check=crc32 --powerpc --lzma2=dict=8M -kc "$w/kernel/ts101/vmlinux" | wc -c
 find "$w/kernel/ts101" -name '*.ko' -size +60k -exec ls -s {} + | sort -rn | head -20
