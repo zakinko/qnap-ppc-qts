@@ -35,7 +35,7 @@ config QNAP_TS101
 	select MPC10X_BRIDGE
 K
 echo 'obj-$(CONFIG_QNAP_TS101)	+= qnapts.o' >> $p/Makefile
-sed -i 's/^src-plat-\$(CONFIG_EMBEDDED6xx) += /&cuboot-824x.c /
+sed -i 's/^src-plat-\$(CONFIG_EMBEDDED6xx) += /&cuboot-824x.c simpleboot.c /
 /^image-\$(CONFIG_STORCENTER)/a image-$(CONFIG_QNAP_TS101)	+= cuImage.mpc8241-ts101 simpleImage.mpc8241-ts101' $b/Makefile
 
 for k in ts101 vm; do
