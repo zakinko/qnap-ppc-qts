@@ -1,16 +1,28 @@
 # qnap-ppc-qts
 
-QNAP の QTS を Alpine Linux の土台で動かす firmware のうち、32 bit の PowerPC (MPC8241) の機種の分。
-系統の名前は Alpine の architecture の名前に合わせている。
+QTS with Alpine Linux (musl) in place of its base system, for QNAP models with
+a 32-bit PowerPC CPU (Freescale MPC8241). It is not a QNAP product, and QNAP has nothing to do with it.
+The architectures are named as Alpine names them.
 
-どの系統にも使う物 (gcompat と musl へのパッチ、Alpine のプログラムを入れる
-スクリプト、試験) は qts-alpine に置く。ここに置くのは、この系統だけの物
-(機種ごとの設定、カーネル、起動の手順、試験の結果) に限る。
+This is work in progress. There is nothing to install yet.
 
-QNAP の file、できたイメージ、鍵は入れない。
+What all architectures share (the patches for musl and gcompat, the scripts that
+put the image together, the tests) is in
+[qts-alpine-ci](https://github.com/zakinko/qts-alpine-ci). This repository is for
+what only these models need.
 
-## 対象
+No file of QNAP, no image and no key is in here. The tests download the official
+firmware from QNAP and throw it away after the run.
 
-- TS-101 (RAM 64 MB)、TS-201 (RAM 128 MB)
+## Models
 
-これから始める。Alpine はこの系統の package を配っていないので、自分で組む。
+| Model | Memory |
+|---|---|
+| TS-101 | 64 MB |
+| TS-201 | 128 MB |
+
+Not started yet. Alpine has no packages for this architecture.
+
+## Licence
+
+BSD, see [LICENSE](LICENSE).
