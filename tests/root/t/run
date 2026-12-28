@@ -1,0 +1,144 @@
+#!/bin/sh
+# run: what the guest does; t=... of the kernel command line says which test
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+[ -d /proc/1 ] || mount -t proc proc /proc
+[ -d /sys/block ] || mount -t sysfs sysfs /sys
+exec < /dev/console > /dev/console 2>&1
+for d in /run /var; do mount -t tmpfs -o size=16m tmpfs $d; done
+mkdir -p /run/etc /dev/pts /dev/shm /run/lock /var/log/samba /var/lock \
+    /var/lib/samba/private /var/cache/samba /var/lib/samba/lock /var/empty
+mount -t devpts devpts /dev/pts
+cp -a /etc/. /run/etc && mount --bind /run/etc /etc
+t=$(sed -n 's/.*t=\([a-z-]*\).*/\1/p' /proc/cmdline)
+
+# mem NAME: what is used now, without what the kernel can drop
+mem()
+{
+	sync
+	echo 3 > /proc/sys/vm/drop_caches
+	sleep 1
+	awk -v n="$1" '{ v[$1] = $2 }
+	END {
+		printf "MEM %s total %d available %d used %d anon %d mapped %d slab %d ptables %d kstack %d shmem %d\n",
+		    n, v["MemTotal:"], v["MemAvailable:"],
+		    v["MemTotal:"] - v["MemAvailable:"], v["AnonPages:"],
+		    v["Mapped:"], v["Slab:"], v["PageTables:"],
+		    v["KernelStack:"], v["Shmem:"]
+	}' /proc/meminfo
+	for p in /proc/[0-9]*; do
+		c=$(tr '\0' ' ' < $p/cmdline 2>/dev/null | cut -c1-60)
+		[ -n "$c" ] || continue
+		awk -v n="$1" -v c="$c" '
+		{ v[$1] += $2 }
+		END { if (v["Rss:"]) printf "PSS %s rss %d pss %d private-dirty %d anon %d: %s\n", n,
+		    v["Rss:"], v["Pss:"], v["Private_Dirty:"], v["Anonymous:"], c }
+		' $p/smaps_rollup 2>/dev/null
+	done
+}
+up() { cut -d' ' -f1 /proc/uptime; }
+# end: turn the machine off
+end()
+{
+	echo "END $t $(up)"
+	sync
+	poweroff -f
+	sleep 60
+}
+# client: wait for the client of the test, three minutes at most
+client()
+{
+	echo "READY $t"
+	n=0
+	until [ -e /disk/share/end ] || [ $n -ge 180 ]; do
+		sleep 1
+		n=$((n + 1))
+		if [ -e /disk/share/hold ]; then
+			mem "$1-connected"
+			rm -f /disk/share/hold
+		fi
+	done
+	rm -f /disk/share/end
+}
+
+echo "BOOT $t $(up) $(uname -r)"
+grep -E '^(cpu|revision|platform|machine)' /proc/cpuinfo
+ifconfig lo 127.0.0.1
+ifconfig eth0 10.0.2.15 netmask 255.255.255.0
+pass=$(cat /etc/test-password)
+mem empty
+case $t in
+ram|disk)
+	dropbear -R -F -E &
+	sleep 2
+	mem dropbear
+	;;
+hello)
+	/usr/bin/instr
+	openssl version
+	echo abc | openssl sha256
+	busybox | head -n 1
+	dropbear -V
+	;;
+glibc)
+	/glibc/lib/ld.so.1 --library-path /glibc/lib /glibc/dropbear -R -F -E -p 2201 &
+	/glibc/dropbear-musl -R -F -E -p 2202 &
+	/glibc/dropbear-musl-O2 -R -F -E -p 2203 &
+	sleep 2
+	mem glibc
+	;;
+ksmbd)
+	modprobe ksmbd
+	mem module
+	ksmbd.adduser -a -p "$pass" nas
+	ksmbd.mountd
+	sleep 3
+	mem ksmbd-idle
+	client ksmbd
+	mem ksmbd-after
+	;;
+samba-shared|samba-static)
+	b=/opt/$t
+	printf '%s\n%s\n' "$pass" "$pass" | $b/bin/smbpasswd -s -a nas
+	$b/sbin/smbd -D
+	sleep 5
+	mem $t-idle
+	client $t
+	mem $t-after
+	/usr/sbin/anon $(pidof smbd) > /disk/anon.$t
+	;;
+samba-inetd)
+	b=/opt/samba-static
+	printf '%s\n%s\n' "$pass" "$pass" | $b/bin/smbpasswd -s -a nas
+	echo "445 stream tcp nowait root $b/sbin/smbd smbd" > /etc/inetd.conf
+	inetd
+	sleep 2
+	mem $t-idle
+	client $t
+	sleep 5
+	mem $t-after
+	;;
+speed)
+	# with -icount the clock of the guest counts instructions
+	modprobe zram
+	n=$(($(stat -c %s /disk/anon.samba-static) / 4096))
+	[ $n -le 2048 ] || n=2048
+	dd if=/disk/anon.samba-static of=/run/a bs=4k count=$n 2>/dev/null
+	for a in lzo-rle lz4 zstd; do
+		echo 1 > /sys/block/zram0/reset
+		echo $a > /sys/block/zram0/comp_algorithm
+		echo 48M > /sys/block/zram0/disksize
+		s=$(up)
+		for i in 0 1 2 3; do dd if=/run/a of=/dev/zram0 bs=4k seek=$((n * i)) oflag=direct; done 2>/dev/null
+		m=$(up)
+		for i in 0 1 2 3; do dd if=/dev/zram0 of=/dev/null bs=4k skip=$((n * i)) count=$n iflag=direct; done 2>/dev/null
+		e=$(up)
+		for i in 0 1 2 3; do dd if=/run/a of=/dev/null bs=4k; done 2>/dev/null
+		echo "ZRAM $a pages $((n * 4)) write $s-$m read $m-$e plain $e-$(up) stat $(cat /sys/block/zram0/mm_stat)"
+	done
+	for c in aes-128-gcm aes-128-ccm; do
+		echo "SPEED $c $(openssl speed -elapsed -seconds 2 -bytes 16384 -evp $c 2>/dev/null | tail -n 1)"
+	done
+	echo "SPEED cmac $(openssl speed -elapsed -seconds 2 -bytes 16384 -cmac aes-128-cbc 2>/dev/null | tail -n 1)"
+	;;
+esac
+end

@@ -1,0 +1,51 @@
+name: test
+# Start the base system in QEMU and measure the memory it takes.  Needs what
+# base, extra and kernel left in the cache.
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: tests, in this order
+        default: hello ram disk glibc ksmbd samba-shared samba-static samba-inetd speed
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      W: /home/runner/w
+      TESTS: ${{ inputs.tests }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: mkdir -p "$W"
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/pkgs
+          key: pkgs-${{ hashFiles('ci/aports') }}-
+          restore-keys: pkgs-${{ hashFiles('ci/aports') }}-
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/kernel
+          key: kernel-${{ hashFiles('kernel/**') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/extra
+          key: extra-${{ hashFiles('ci/aports', 'ci/extra.sh', 'tests/anon.c') }}
+          fail-on-cache-miss: true
+      - name: dropbear with glibc
+        run: |
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -qy --no-install-recommends gcc-powerpc-linux-gnu > /dev/null
+          sh tests/glibc.sh "$W"
+      - name: image
+        run: sh ci/alpine.sh "$W" sh tests/image.sh
+      - name: test
+        run: sh ci/alpine.sh "$W" sh tests/vm.sh $TESTS

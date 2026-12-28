@@ -31,7 +31,8 @@ config QNAP_TS101
 	select MPIC
 	select FSL_SOC
 	select PPC_UDBG_16550 if SERIAL_8250
-	imply MPC10X_BRIDGE if PCI
+	select FORCE_PCI
+	select MPC10X_BRIDGE
 K
 echo 'obj-$(CONFIG_QNAP_TS101)	+= qnapts.o' >> $p/Makefile
 sed -i 's/^src-plat-\$(CONFIG_EMBEDDED6xx) += /&cuboot-824x.c /
