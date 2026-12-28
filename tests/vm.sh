@@ -1,8 +1,10 @@
 #!/bin/sh
 #
-# vm.sh TEST...: start the kernel and the root for ppc in QEMU, with a CPU of
-# the 603e family and 64 MB, and be the client of the SMB servers.  The machine
-# is a pegasos2, for want of an MPC8241 in QEMU.
+# vm.sh TEST...: start the kernel and the root for ppc in QEMU, with 64 MB, and
+# be the client of the SMB servers.  The machine is a pegasos2, for want of an
+# MPC8241 in QEMU, and the CPU is a 750: its firmware is called with sc 1, and
+# QEMU has that for the 7xx and the 74xx but not for the 603e.  What a 603e can
+# run is seen in image.sh.
 
 set -eu
 apk add -q qemu-system-ppc samba-client coreutils
@@ -61,7 +63,7 @@ for t; do
 	[ $t != ram ] || i=$V/ram.xz
 	[ $t != speed ] || x="-icount shift=2,sleep=off"
 	log=$V/$t.log
-	timeout 900 qemu-system-ppc -M pegasos2 -cpu "${CPU:-603e}" -m 64 \
+	timeout 900 qemu-system-ppc -M pegasos2 -cpu "${CPU:-750cxe_v3.1b}" -m 64 \
 	    -display none -serial file:$log -monitor none -no-reboot \
 	    -kernel $K -initrd $i -append "console=ttyS0 panic=1 t=$t" \
 	    -device sii3112,id=sata \

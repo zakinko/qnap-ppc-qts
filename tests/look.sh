@@ -13,10 +13,10 @@ for m in 64 256; do
 		echo info registers
 		sleep 5
 		echo info registers
-		echo pmemsave 0 $((m * 1048576)) /w/mem
+		echo pmemsave 0 $((m * 1048576)) \"/w/mem\"
 		sleep 5
 		echo quit
-	} | timeout 120 qemu-system-ppc -M pegasos2 -cpu "${CPU:-603e}" \
+	} | timeout 120 qemu-system-ppc -M pegasos2 -cpu "${CPU:-750cxe_v3.1b}" \
 	    -m $m -display none -serial file:/w/look.log -monitor stdio \
 	    -no-reboot -kernel /w/kernel/vm/zImage.chrp -initrd $V/ird.xz \
 	    -append "console=ttyS0 panic=1 t=hello" \
@@ -30,6 +30,6 @@ for m in 64 256; do
 	echo ...
 	tail -n 60 /w/trace | cut -c1-200
 	echo "--- memory"
-	strings -n 12 /w/mem | grep -n -m1 -A 80 '^Linux version' | cut -c1-160 || true
+	[ ! -e /w/mem ] || strings -n 12 /w/mem | grep -n -m1 -A 80 '^Linux version' | cut -c1-160 || true
 	rm -f /w/mem /w/trace
 done
