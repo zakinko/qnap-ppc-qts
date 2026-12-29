@@ -43,8 +43,12 @@ SMB is ksmbd: the users and shares made in the pages are written over to it, SMB
 and guests are refused, and a user with an empty password is locked. A check in
 front of every CGI wants a login and refuses the characters that the old programs
 hand to a shell. In a guest with 64 MB the login, the users and the shares work.
-There is no driver for the PIC of the board yet, so the LEDs, the beeper and the
-buttons do nothing, and `filemanager.cgi` crashes.
+The file manager is left out: it let every user read the files of every share.
+
+`pic/tspic.c` keeps the serial port of the PIC of the board, for the LEDs, the
+beeper and the buttons. It is a program and not a driver, as the kernel has little
+room left in the flash. `tests/pic` plays the PIC, on a pty and on the second
+serial port of a guest; the `pic` workflow runs both.
 
 The workflows are started by hand: `base`, `extra` and `kernel` leave what they
 build in the cache, `test` uses it, `look` shows how far a kernel
