@@ -16,7 +16,10 @@ while [ $n -lt 10 ] && killall5 -0 2>/dev/null; do
 done
 killall5 -9
 sync
-swapoff -a
+# swapoff -a looks for them in an fstab
+while read -r s _; do
+	case $s in /dev/*) swapoff "$s" || echo "rc.stop: $s" ;; esac
+done < /proc/swaps
 # gone DIRECTORY: a server in the kernel may need a moment to close its files
 gone()
 {

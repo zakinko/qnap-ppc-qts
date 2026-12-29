@@ -62,7 +62,7 @@ check("nobody has a password", o, "")
 check("a short password is refused", g.ssh("nas-password administrator", b"short\n")[0], 1)
 check("the password of the administrator", g.ssh("nas-password administrator", b"Adm-first-9\n"), (0, ""))
 check("no login with it by ssh", "Permission denied (publickey)" in g.ssh("id", key="none", opts=("PreferredAuthentications=password", "NumberOfPasswordPrompts=0"))[1])
-g.ssh("mkdir -p /share/HDA_DATA/Work; adduser -D -H taro; nas-password taro", b"Pw-taro-12\n")
+g.ssh("mkdir -p -m 777 /share/HDA_DATA/Work; adduser -D -H taro; nas-password taro", b"Pw-taro-12\n")
 g.ssh("""cat >> /etc/config/smb.conf <<C
 [Work]
 path = /share/HDA_DATA/Work

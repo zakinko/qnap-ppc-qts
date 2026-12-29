@@ -25,8 +25,13 @@ full=0
 for p in "/sys/block/$name/$name"[0-9]*; do
 	[ ! -e "$p" ] || full=1
 done
-# a file system or a RAID without a partition table counts as well
-[ "$(head -c 1048576 "$disk" | tr -d '\000' | head -c 1 | wc -c)" = 0 ] || full=1
+# So does what is left when only the partition table is gone: a file system may
+# start after 1 MB, and what a RAID or a GPT writes can be at the end.
+used() { [ "$(tr -d '\000' | head -c 1 | wc -c)" != 0 ]; }
+if head -c 8388608 "$disk" | used ||
+    dd if="$disk" bs=1M skip=$((size / 2048 - 1)) 2>/dev/null | used; then
+	full=1
+fi
 case $full$2 in
 0ERASE|?ERASE-ALL-DATA) ;;
 1ERASE) die "there is something on $disk: say ERASE-ALL-DATA to lose it" ;;
