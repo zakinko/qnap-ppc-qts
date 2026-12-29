@@ -1,0 +1,49 @@
+#!/bin/sh
+#
+# smbpasswd: takes the calls that the programs of QNAP make, and keeps the users
+# of ksmbd.
+#
+#	smbpasswd -a USER PASSWORD	add USER, or change the password
+#	smbpasswd -a -n USER		add USER with no password
+#	smbpasswd -x USER		remove USER
+#
+# An empty password is not a password: such a user has no access.
+
+umask 077
+db=/etc/config/ksmbdpwd.db
+drop()
+{
+	[ ! -e $db ] || ksmbd.adduser -d -i $db "$1" > /dev/null 2>&1
+	ksmbd.control -r > /dev/null 2>&1
+}
+case $1 in
+-x)
+	[ $# = 2 ] || exit 1
+	drop "$2"
+	exit 0
+	;;
+-a)
+	shift
+	;;
+*)
+	echo "smbpasswd: not known here: $1" >&2
+	exit 1
+	;;
+esac
+if [ "$1" = -n ]; then
+	[ $# = 2 ] || exit 1
+	drop "$2"
+	exit 0
+fi
+[ $# = 2 ] && [ -n "$1" ] || exit 1
+if [ -z "$2" ]; then
+	drop "$1"
+	exit 1
+fi
+if [ -e $db ] && ksmbd.adduser -u -i $db -p "$2" "$1" > /dev/null 2>&1; then
+	:
+else
+	ksmbd.adduser -a -i $db -p "$2" "$1" > /dev/null || exit 1
+fi
+ksmbd.control -r > /dev/null 2>&1
+exit 0

@@ -1,0 +1,45 @@
+#!/usr/bin/awk -f
+#
+# ksmbd-conf SMB.CONF: write ksmbd.conf from the smb.conf that the programs of
+# QNAP keep.  Only what is named here is taken.  A share always wants a user
+# with a password, whatever the file says of guests: the default of 1.2.1 lets
+# everybody in.
+
+function trim(s) { gsub(/^[ \t]+|[ \t\r]+$/, "", s); return s }
+
+BEGIN {
+	split("workgroup|server string|veto files|valid users|invalid users|" \
+	    "read list|write list|comment|path|browseable", a, "|")
+	for (i in a) take[a[i]] = 1
+	global["workgroup"] = global["server string"] = 1
+	print "; made by ksmbd-conf"
+}
+/^[ \t]*[;#]/ { next }
+/^[ \t]*\[/ {
+	s = trim($0)
+	sub(/^\[/, "", s)
+	sub(/\].*$/, "", s)
+	inglobal = tolower(s) == "global"
+	printf "\n[%s]\n", s
+	if (inglobal) {
+		print "\tmap to guest = never"
+		print "\tserver min protocol = SMB2_10"
+		print "\tserver signing = mandatory"
+	} else {
+		print "\tguest ok = no"
+		print "\tread only = yes"
+		print "\tcreate mask = 0660"
+		print "\tdirectory mask = 0770"
+	}
+	next
+}
+/=/ {
+	i = index($0, "=")
+	k = tolower(trim(substr($0, 1, i - 1)))
+	v = trim(substr($0, i + 1))
+	if (k == "browsable")
+		k = "browseable"
+	if (!(k in take) || v == "" || (inglobal && !(k in global)))
+		next
+	printf "\t%s = %s\n", k, v
+}

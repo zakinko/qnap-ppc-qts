@@ -1,0 +1,32 @@
+#!/bin/sh
+#
+# init.qts: after the switch to the root on the disk: what is written goes to an
+# overlay on the first partition, as the root is a read-only image.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+modprobe overlay
+for d in etc home; do
+	mkdir -p /mnt/HDA_ROOT/.over/$d /mnt/HDA_ROOT/.work/$d
+	mount -t overlay -o lowerdir=/$d,upperdir=/mnt/HDA_ROOT/.over/$d,workdir=/mnt/HDA_ROOT/.work/$d \
+	    overlay /$d
+done
+for d in /run /tmp /var; do mount -t tmpfs -o size=16m tmpfs $d; done
+chmod 1777 /tmp
+ln -s /run /var/run
+mkdir -p /var/lock/NAS /var/lock/subsys /var/log /var/tmp /tmp/config \
+    /dev/pts /dev/shm
+mount -t devpts devpts /dev/pts
+swapon /dev/sda2
+mount -t ext4 /dev/sda3 /share/HDA_DATA
+# The loader of uClibc looks into this file first.  ldconfig also puts /usr/lib
+# in it, and then a program for uClibc gets the libgcc of Alpine, and with that
+# musl; so let it see nothing but the libraries for uClibc.
+if [ ! -s /etc/ld.so.cache ]; then
+	c=/tmp/ldconfig
+	mkdir -p $c/etc $c/lib $c/usr/lib/qts
+	cp /etc/ld.so.conf $c/etc/
+	mount --bind /usr/lib/qts $c/usr/lib/qts
+	ldconfig -r $c
+	umount $c/usr/lib/qts
+	mv $c/etc/ld.so.cache /etc/
+	rm -r $c
+fi

@@ -1,0 +1,3 @@
+#!/bin/sh
+# smbstatus: the programs of QNAP read this; there is no list to give yet
+echo "Samba version 3.0"

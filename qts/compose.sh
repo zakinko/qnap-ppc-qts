@@ -1,0 +1,72 @@
+#!/bin/sh
+#
+# compose.sh IRD EXT ROOT: put the management programs of the firmware 1.2.1 of
+# QNAP into ROOT, the base system for ppc.  IRD and EXT are the unpacked
+# initrd.boot and rootfs_ext.tgz.  This is for the machine of the owner of the
+# NAS: what comes out holds files of QNAP, and is not to be given to others.
+#
+# The programs are for uClibc 0.9.27, which nothing else can stand in for, so
+# its loader and libraries come too, in a directory of their own.  The servers
+# of 2006 (Samba, Apache, ProFTPD, BitTornado, rsync) stay out.
+
+set -eu
+ird=$1
+ext=$2
+root=$3
+top=$(cd "$(dirname "$0")" && pwd)
+q=$root/usr/lib/qts
+
+mkdir -p "$q" "$root/etc" "$root/usr/local/sbin" "$root/share" "$root/mnt"
+cp -a "$ird"/lib/lib*.so* "$q/"
+rm -f "$q"/libssl* "$q"/libnss_win* "$q"/libthread_db* "$q"/libdb*
+cp -a "$ird"/lib/ld-uClibc* "$root/lib/"
+cp -a "$ext"/usr/lib/libuLinux_* "$q/"
+echo /usr/lib/qts > "$root/etc/ld.so.conf"
+
+# the pages, and the server that has the login for them
+cp -a "$ext/home" "$root/"
+rm -rf "$root/home/httpd/cgi-bin/hwtest" "$root/home/httpd/Qdownload" \
+    "$root/home/httpd/cgi-bin/Qdownload" "$root/home/Qhttpd"
+cp -a "$ext/usr/local/sbin/thttpd" "$root/usr/local/sbin/"
+
+# the tools behind the pages; what busybox and Alpine have is not taken
+for f in addshare bcclient check_hds_size check_flash cnt_phy_nic daemon_mgr \
+    eth_util gen_hostname get_sg_info get_time getcfg hd_util hdsuspend \
+    hotswap http_link init_nas_cache init_nic init_scsi_hd initdisk initsem \
+    ldconfig nasutil nic_getinfo pic_msg pic_raw picd qraid1 report_log \
+    reset_all set_status_led setcfg smbtools storage_boot_init write_log; do
+	[ ! -L "$ird/sbin/$f" ] && [ ! -e "$ird/sbin/$f" ] ||
+	    { rm -f "$root/sbin/$f"; cp -a "$ird/sbin/$f" "$root/sbin/"; }
+done
+
+# their busybox has options for the password that others do not have
+cp -a "$ird/bin/busybox" "$q/busybox"
+for f in bin/adduser bin/addgroup bin/deluser bin/delgroup usr/bin/passwd; do
+	rm -f "$root/$f" "$root/usr/sbin/${f##*/}" "$root/usr/bin/${f##*/}" \
+	    "$root/sbin/${f##*/}"
+	ln -s /usr/lib/qts/busybox "$root/$f"
+done
+
+# the settings
+cp -a "$ird/etc/default_config" "$root/etc/"
+rm -rf "$root/etc/config"
+cp -a "$ird/etc/default_config" "$root/etc/config"
+for f in passwd group shadow; do
+	rm -f "$root/etc/$f"
+	ln -s "config/$f" "$root/etc/$f"
+done
+mkdir -p "$root/etc/logs" "$root/etc/init.d"
+ln -sf config/smb.conf "$root/etc/smb.conf"
+cp -a "$ird"/etc/init.d/thttpd.sh "$root/etc/init.d/"
+
+# the empty directories that they expect
+mkdir -p "$root/share/external" "$root/mnt/HDA_ROOT" "$root/mnt/ext" \
+    "$root/mnt/update" "$root/tmp"
+for d in $(cd "$ird/share" && echo HD?_DATA external/sd?); do
+	mkdir -p "$root/share/$d"
+done
+
+# what is ours in the place of theirs
+cp -a "$top/root/." "$root/"
+chown -R 0:0 "$root/etc" "$root/home" "$root/usr/local" "$q" "$root/sbin"
+chmod 600 "$root/etc/config/shadow" "$root/etc/config/smbpasswd"
