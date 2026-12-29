@@ -14,6 +14,7 @@ truncate -s 16M /w/look.img
 	sleep "45"
 	echo info registers
 	echo info pic
+	echo info mtree -f
 	echo pmemsave 0 0x4000000 \"/w/mem\"
 	sleep 5
 	echo quit
@@ -28,6 +29,7 @@ truncate -s 16M /w/look.img
 echo "--- messages"
 tr -d '\r' < /w/look.log | tail -n 60
 echo "--- registers"
+grep -aE "^ *00000000fe0000[0-9a-f]*-" /w/regs | sort -u || true
 grep -aE 'NIP|LR |SRR0|DAR|GPR00|MSR|pic|irr' /w/regs || cat /w/regs
 sed -n 's/.*LR \([0-9a-f]*\).*/\1/p' /w/regs | sort -u | while read -r a; do
 	awk -v a="$a" '$1 <= a { l = $0 } $1 > a { print a, "is in", l; exit }' \
@@ -41,8 +43,8 @@ if [ ! -s /w/look.log ]; then
 else
 	echo "--- interrupts"
 	n=$(grep -n -m1 'sii3112_set_irq channel 0 level 1' /w/trace | cut -d: -f1)
-	grep -n 'pic_\|mv64361\|via_isa\|set_irq' /w/trace | grep -v 'imr\|vof_' | head -n 60
+	grep -n 'pic_ioport\|pic_interrupt' /w/trace | head -n 70
 	echo "... the first of the disk is at line $n"
-	tail -n "+$((${n:-60} - 50))" /w/trace | grep -v vof_ | head -n 200
+	tail -n "+$((${n:-60} - 50))" /w/trace | grep 'pic_\|via\|set_irq' | grep -v 'irq 4 level 0' | head -n 60
 fi
 rm -f /w/mem /w/trace /w/look.img
