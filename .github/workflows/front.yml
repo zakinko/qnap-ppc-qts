@@ -31,3 +31,11 @@ jobs:
         with:
           path: /home/runner/w/front
           key: front-${{ hashFiles('ci/aports', 'ci/front.sh') }}
+      - run: tar czf "$W/front.tgz" -C "$W" front
+      - uses: actions/upload-artifact@v7
+        with:
+          name: front
+          path: /home/runner/w/front.tgz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
