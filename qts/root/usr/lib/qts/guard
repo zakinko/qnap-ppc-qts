@@ -62,6 +62,28 @@ case ${cgi#/usr/lib/qts/cgi/} in
 cgi-bin/index.cgi|cgi-bin/password.cgi|cgi-bin/logout.cgi) ;;
 *) admin "$REMOTE_USER" || refuse 'Not allowed.' ;;
 esac
+# The buttons for the disks take the volume away and forget the shares, and then
+# look for tools that are not here.  So these pages are only for looking.
+look()
+{
+	[ "$REQUEST_METHOD" = GET ] || return 1
+	set -f
+	IFS='&'
+	for p in $QUERY_STRING; do
+		case $p in
+		function=DEVICE|subfun=SATA_DISK|subfun=USB_DISK|\
+		subfun=E_SATA_DISK|subfun=USB_PRINTER) ;;
+		count=*[!0-9]*|counter=*[!0-9]*) return 1 ;;
+		count=*|counter=*) ;;
+		*) return 1 ;;
+		esac
+	done
+	unset IFS
+	set +f
+}
+case ${cgi##*/} in
+device.cgi) look || refuse 'A disk is made ready in the rescue system, by nas-setup.' ;;
+esac
 case $QUERY_STRING in
 *[!A-Za-z0-9_=\&./+-]*) printf '%s' "$QUERY_STRING" | bad ;;
 *) false ;;

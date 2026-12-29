@@ -7,7 +7,7 @@ g=/usr/lib/qts
 mkdir -p $g/cgi/cgi-bin/misc /home/httpd/cgi-bin/misc /etc/config /run
 cp qts/root/usr/lib/qts/guard $g/guard
 chmod 755 $g/guard
-for f in index password logout share security misc/misc; do
+for f in index password logout share security device misc/misc; do
 	printf '#!/bin/sh\necho RAN %s "$QUERY_STRING"\n[ "$REQUEST_METHOD" != POST ] || cat\n' $f > $g/cgi/cgi-bin/$f.cgi
 	chmod 755 $g/cgi/cgi-bin/$f.cgi
 	ln -sf $g/guard /home/httpd/cgi-bin/$f.cgi
@@ -46,6 +46,13 @@ for u in Taro ADMINISTRATOR nobody taro:x .; do t "index as $u" refused "$u" ind
 t 'the name in the address' refused taro share.cgi 'REMOTE_USER=administrator'
 t 'no such page' refused administrator gone.cgi ''
 A=administrator
+D='function=DEVICE&subfun=SATA_DISK'
+t 'the page of the disks' runs $A device.cgi "$D&count=1&counter=12"
+t 'the page of the disks by a user' refused taro device.cgi "$D"
+for q in SATA_FORMAT= SATA_FORMAT 'SATA_Disk=1' 'count=1;SATA_FORMAT=' 'count=1%26SATA_FORMAT=' SATA_CHECK= '*'; do
+	t "disks: $q" refused $A device.cgi "$D&$q"
+done
+t 'disks: a form' refused $A device.cgi "$D" 'SATA_FORMAT='
 t 'a plain address' runs $A share.cgi 'function=SHARE&subfun=MAIN&a=x.y/z-1+2'
 for q in 'a=%24(id)' 'a=$(id)' 'a=%60id%60' 'a=`id`' 'a=%22' 'a="' "a='" 'a=%27' 'a=%5c' 'a=\' 'a=%0a' 'a=%0Did' 'a=%00' 'a=%' 'a=%2' 'a=%zz' 'a=%2524x' 'a=%7f'; do
 	t "address $q" refused $A share.cgi "$q"
