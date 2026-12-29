@@ -44,6 +44,9 @@ and guests are refused, and a user with an empty password is locked. A check in
 front of every CGI wants a login and refuses the characters that the old programs
 hand to a shell. In a guest with 64 MB the login, the users and the shares work.
 The file manager is left out: it let every user read the files of every share.
+The pages of the disks only show them: their buttons took the volume away and forgot
+the shares, and a disk is made by `nas-setup` instead. For the same reason the pages
+do not reset the settings, and they do not save them to a file either.
 
 `pic/tspic.c` keeps the serial port of the PIC of the board, for the LEDs, the
 beeper and the buttons. It is a program and not a driver, as the kernel has little
