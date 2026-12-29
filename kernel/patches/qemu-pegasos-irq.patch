@@ -1,25 +1,48 @@
 QEMU with its own firmware for the pegasos2 does not tell which interrupt a
-card has, neither in the device tree nor in the card.
+card has, neither in the device tree nor in the card.  And Linux sets up the
+i8259 of a CHRP before it knows where the ports are.
 
 --- a/arch/powerpc/kernel/pci-common.c
 +++ b/arch/powerpc/kernel/pci-common.c
-@@ -454,6 +454,19 @@
+@@ -426,6 +426,33 @@
+  * If the interrupt is used, then gets the interrupt line from the
+  * openfirmware and sets it in the pci_dev and pci_config line.
+  */
++/*
++ * A card that QEMU puts into a pegasos2 has no line yet when the firmware is its
++ * own.  All of them are at the 9 of the i8259.  That was set up before the ports
++ * were mapped, so do it now, with a level for the 9.
++ */
++static void qemu_pegasos_irq(struct pci_dev *pci_dev)
++{
++	static const struct { u8 val, port; } setup[] = {
++		{ 0xff, 0xa1 }, { 0xff, 0x21 },
++		{ 0x11, 0x20 }, { 0x00, 0x21 }, { 0x04, 0x21 }, { 0x01, 0x21 },
++		{ 0x11, 0xa0 }, { 0x08, 0xa1 }, { 0x02, 0xa1 }, { 0x01, 0xa1 },
++		{ 0x0b, 0x20 }, { 0x0b, 0xa0 }, { 0xff, 0xa1 }, { 0xfb, 0x21 },
++	};
++	static bool done;
++	unsigned int i;
++	u8 line;
++
++	if (!machine_is(chrp) ||
++	    pci_read_config_byte(pci_dev, PCI_INTERRUPT_LINE, &line) || line)
++		return;
++	pci_write_config_byte(pci_dev, PCI_INTERRUPT_LINE, 9);
++	for (i = 0; !done && i < ARRAY_SIZE(setup); i++)
++		outb(setup[i].val, setup[i].port);
++	outb(0x02, 0x4d1);
++	done = true;
++}
++
+ static int pci_read_irq_line(struct pci_dev *pci_dev)
+ {
+ 	int virq;
+@@ -454,6 +481,7 @@
  			goto error_exit;
  		if (pin == 0)
  			goto error_exit;
-+		/*
-+		 * A card that QEMU puts into a pegasos2 has no line yet when
-+		 * the firmware is its own.  All of them are at the 9 of the
-+		 * i8259; make that a level.  The timer of the reset is still
-+		 * in service there, and would hold it back: end that.
-+		 */
-+		if (machine_is(chrp) &&
-+		    !pci_read_config_byte(pci_dev, PCI_INTERRUPT_LINE, &line) &&
-+		    line == 0) {
-+			pci_write_config_byte(pci_dev, PCI_INTERRUPT_LINE, 9);
-+			outb(inb(0x4d1) | 0x02, 0x4d1);
-+			outb(0x20, 0x20);
-+		}
++		qemu_pegasos_irq(pci_dev);
  		if (pci_read_config_byte(pci_dev, PCI_INTERRUPT_LINE, &line) ||
  		    line == 0xff || line == 0) {
  			goto error_exit;
