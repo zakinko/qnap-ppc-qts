@@ -152,7 +152,7 @@ for w in ["", ":", name, name + ":", name + ":admin", name + ": ", name + ":!", 
           name.upper() + ":" + pw, name + "\n:" + pw, name + "\0:" + pw, " " + name + ":" + pw, name + ":" + pw[:-1], name + ":" + pw + "x", U.split(":")[0] + ":" + pw, ":" + pw]:
     for p in "/cgi-bin/index.cgi", "/cgi-bin/share.cgi?function=SHARE&subfun=MAIN":
         st, b = ask(p, w)
-        if st not in (400, 401): wrong("login", "nobody", p + " as " + repr(w), st, b)
+        if st not in (400, 401) and b"Please log in." not in b: wrong("login", "nobody", p + " as " + repr(w), st, b)
 for h in "Remote-User: administrator\r\n", "X-Remote-User: administrator\r\n", "Authorization: Digest username=\"administrator\"\r\n", "Authorization:\r\n", "Referer: http://nas/cgi-bin/index.cgi\r\n", "Cookie: user=administrator\r\n":
     st, b = ask("/cgi-bin/share.cgi", head=h)
     if st not in (400, 401): wrong("login", "nobody", h.strip(), st, b)

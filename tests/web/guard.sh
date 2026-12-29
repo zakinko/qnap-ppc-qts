@@ -13,6 +13,7 @@ for f in index password logout share security misc/misc; do
 	ln -sf $g/guard /home/httpd/cgi-bin/$f.cgi
 done
 ln -sf $g/guard /home/httpd/cgi-bin/gone.cgi
+printf '%s:x:1:1::/:/bin/sh\n' administrator anna taro x > /etc/config/passwd
 printf 'administrators:x:0:administrator,anna\neveryone:x:100:taro,administrators\nx:x:5:taro\n' > /etc/config/group
 bad=0
 # t NAME WANT USER CGI QUERY [BODY [TYPE [LENGTH]]]
@@ -41,6 +42,7 @@ for c in share security misc/misc; do t "a user $c" refused taro $c.cgi 'functio
 for u in administrators everyone administrator2 'anna,administrator' '.*' x; do
 	t "the user $u" refused "$u" share.cgi ''
 done
+for u in Taro ADMINISTRATOR nobody taro:x .; do t "index as $u" refused "$u" index.cgi ''; done
 t 'the name in the address' refused taro share.cgi 'REMOTE_USER=administrator'
 t 'no such page' refused administrator gone.cgi ''
 A=administrator

@@ -18,6 +18,11 @@ refuse()
 	printf 'Content-type: text/html\r\n\r\n<html><body>%s</body></html>\n' "$1"
 	exit 0
 }
+# known USER: the server takes ADMINISTRATOR for administrator, others do not
+known()
+{
+	U=$1 awk -F: '$1 == ENVIRON["U"] { hit = 1 } END { exit !hit }' /etc/config/passwd
+}
 # admin USER: whether he is in the group of the administrators
 admin()
 {
@@ -51,7 +56,7 @@ bad()
 }
 
 [ -x "$cgi" ] || refuse 'There is no such page.'
-[ -n "$REMOTE_USER" ] || refuse 'Please log in.'
+[ -n "$REMOTE_USER" ] && known "$REMOTE_USER" || refuse 'Please log in.'
 # Most of them ask for no more than a login.  So say here what is for all.
 case ${cgi#/usr/lib/qts/cgi/} in
 cgi-bin/index.cgi|cgi-bin/password.cgi|cgi-bin/logout.cgi) ;;
