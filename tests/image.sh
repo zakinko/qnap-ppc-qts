@@ -73,6 +73,13 @@ rm $R/init
 ls -l $V
 
 [ ! -d /w/extra ] || cp -a /w/extra/. $R/
+# the names of ksmbd.tools are absolute links, which extra.sh takes for dead
+if [ -e $R/usr/libexec/ksmbd.tools ]; then
+	for n in mountd adduser addshare control; do
+		ln -sf ../libexec/ksmbd.tools $R/usr/sbin/ksmbd.$n
+	done
+	ls -l $R/usr/libexec $R/usr/sbin/ksmbd.*
+fi
 mkdir -p $R/lib/modules $R/glibc
 cp -a /w/kernel/vm/lib/modules/. $R/lib/modules/
 cp -a /w/glibc/. $R/glibc/
