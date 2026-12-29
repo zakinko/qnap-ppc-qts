@@ -92,7 +92,8 @@ for t; do
 	wait $q 2>/dev/null || true
 	echo "=== $t"
 	if grep -q "^END $t" $log; then
-		tr -d '\r' < $log | grep -E '^(BOOT|MEM|PSS|END|INSTR|KERNEL|ZRAM|SPEED|cpu|platform|machine|SHA2|OpenSSL|BusyBox|Dropbear|READY)|Memory:|sata_sil|BUG|WARNING|Oops|Unable|segfault|ksmbd:' || true
+		tr -d '\r' < $log | grep -v '^KERNEL <4>\(GPR\|\[c\|NIP\|REGS\|MSR\|DAR\|Code\|CPU\|Taint\|Hardw\|Modules\|Call\|---\|$\)' |
+		    grep -E '^(BOOT|MEM|PSS|END|INSTR|LOG|KERNEL|ZRAM|SPEED|cpu|platform|machine|SHA2|OpenSSL|BusyBox|Dropbear|READY)|Memory:|sata_sil|BUG|WARNING|Oops|Unable|segfault|ksmbd:' || true
 	else
 		bad "$t did not end"
 		tr -d '\r' < $log | tail -n 80

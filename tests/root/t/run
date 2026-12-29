@@ -48,6 +48,13 @@ end()
 	poweroff -f
 	sleep 60
 }
+# why COMMAND...: a server is not there: show what it says for itself
+why()
+{
+	tail -n 15 /var/log/samba/* 2>/dev/null | sed 's/^/LOG /'
+	timeout 8 "$@" 2>&1 < /dev/null | tail -n 40 | sed 's/^/LOG /'
+	dmesg | grep -i ksmbd | tail -n 5 | sed 's/^/LOG /'
+}
 # client: wait for the client of the test, three minutes at most
 client()
 {
@@ -96,6 +103,7 @@ ksmbd)
 	ksmbd.adduser -a -p "$pass" nas
 	ksmbd.mountd
 	sleep 3
+	pidof ksmbd.mountd > /dev/null || why ksmbd.mountd -n -v
 	mem ksmbd-idle
 	client ksmbd
 	mem ksmbd-after
@@ -105,6 +113,7 @@ samba-shared|samba-static)
 	printf '%s\n%s\n' "$pass" "$pass" | $b/bin/smbpasswd -s -a nas
 	$b/sbin/smbd -D
 	sleep 5
+	pidof smbd > /dev/null || why $b/sbin/smbd -F --debug-stdout -d 3
 	mem $t-idle
 	client $t
 	mem $t-after
@@ -116,6 +125,7 @@ samba-inetd)
 	echo "445 stream tcp nowait root $b/sbin/smbd smbd" > /etc/inetd.conf
 	inetd
 	sleep 2
+	why $b/sbin/smbd -d 3 --debug-stdout
 	mem $t-idle
 	client $t
 	sleep 5
