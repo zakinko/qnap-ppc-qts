@@ -1,0 +1,3 @@
+::sysinit:/sbin/rescue
+::respawn:/usr/sbin/dropbear -F -E -s -r /etc/ssh/hostkey -D /etc/ssh
+::ctrlaltdel:/sbin/reboot

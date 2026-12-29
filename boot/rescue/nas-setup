@@ -1,0 +1,75 @@
+#!/bin/sh
+#
+# nas-setup DISK ERASE: make the partitions of the NAS on an empty disk.  When
+# there is something on it, the word is ERASE-ALL-DATA.
+#
+#	1	512 MB	the root image, the settings and the keys for ssh
+#	2	256 MB	swap
+#	3	the rest, 2 TB at most: the shares
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+die() { echo "nas-setup: $*" >&2; exit 1; }
+[ $# = 2 ] || die "usage: nas-setup /dev/sda ERASE"
+disk=$1
+case $disk in
+/dev/sd[a-z]) ;;
+*) die "$disk is no disk" ;;
+esac
+[ -b "$disk" ] || die "there is no $disk"
+name=${disk#/dev/}
+if grep -qE "^$disk" /proc/mounts /proc/swaps; then die "$disk is in use"; fi
+size=$(cat "/sys/block/$name/size")
+[ "$size" -ge 4194304 ] || die "$disk has less than 2 GB"
+echo "$disk: $(cat "/sys/block/$name/device/model"), $((size / 2048)) MB"
+full=0
+for p in "/sys/block/$name/$name"[0-9]*; do
+	[ ! -e "$p" ] || full=1
+done
+# a file system or a RAID without a partition table counts as well
+[ "$(head -c 1048576 "$disk" | tr -d '\000' | head -c 1 | wc -c)" = 0 ] || full=1
+case $full$2 in
+0ERASE|?ERASE-ALL-DATA) ;;
+1ERASE) die "there is something on $disk: say ERASE-ALL-DATA to lose it" ;;
+*) die "usage: nas-setup $disk ERASE" ;;
+esac
+
+byte() { printf "\\$(printf %o "$1")"; }
+le32()
+{
+	for shift in 0 8 16 24; do byte $(($1 >> shift & 255)); done
+}
+# entry TYPE START SECTORS: the old numbers of heads and cylinders say nothing
+entry()
+{
+	for b in 0 254 255 255 "$1" 254 255 255; do byte $b; done
+	le32 "$2"
+	le32 "$3"
+}
+s1=2048
+n1=$((512 * 2048))
+n2=$((256 * 2048))
+s2=$((s1 + n1))
+s3=$((s2 + n2))
+n3=$(((size - s3) / 2048 * 2048))
+[ $n3 -le 4294965248 ] || n3=4294965248
+dd if=/dev/zero of="$disk" bs=1M count=1 2>/dev/null
+{
+	entry 131 $s1 $n1
+	entry 130 $s2 $n2
+	entry 131 $s3 $n3
+	dd if=/dev/zero bs=16 count=1 2>/dev/null
+	byte 85
+	byte 170
+} | dd of="$disk" bs=1 seek=446 2>/dev/null
+sync
+blockdev --rereadpt "$disk"
+n=0
+until [ -b "${disk}3" ]; do
+	n=$((n + 1))
+	[ $n -lt 10 ] || die "the partitions do not show up"
+	sleep 1
+done
+mke2fs -q -F -t ext4 -L nas-root "${disk}1"
+mkswap "${disk}2" > /dev/null
+mke2fs -q -F -t ext4 -m 1 -L nas-data "${disk}3"
+echo "$disk is ready for nas-install"

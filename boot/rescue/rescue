@@ -1,0 +1,9 @@
+#!/bin/sh
+# rescue: the network, and a sign that this is not the NAS as usual
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+modprobe e1000 2>/dev/null
+/sbin/net-up
+setsid tspic -d /dev/ttyS1 > /dev/null 2>&1 &
+sleep 1
+tspic status-red-blink 2>/dev/null && tspic beep-long
+echo "RESCUE: ssh takes the key of the owner. Nothing else is open."

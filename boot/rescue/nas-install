@@ -1,0 +1,32 @@
+#!/bin/sh
+#
+# nas-install SHA256 < root.sqsh: put a root on the first partition, and keep
+# the one before it as root.old.sqsh.  The keys for ssh are those of the rescue
+# system.
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+die() { echo "nas-install: $*" >&2; exit 1; }
+want=${1:-}
+[ ${#want} = 64 ] || die "usage: nas-install SHA256 < root.sqsh"
+mount -t ext4 /dev/sda1 /disk || die "no partition for it: see nas-setup"
+trap 'cd /; sync; umount /disk' EXIT
+cd /disk
+cat > new.sqsh || die "no room"
+have=$(sha256sum < new.sqsh)
+[ "${have%% *}" = "$want" ] || die "this is not the file with that sum"
+sync
+mkdir -p .ssh
+chmod 700 .ssh
+cp /etc/ssh/authorized_keys /etc/ssh/hostkey .ssh/
+chmod 600 .ssh/*
+# the old one stays what starts until the new one is all there
+if [ -s root.sqsh ] && sha256sum -cs root.sqsh.sha256 2>/dev/null; then
+	ln -f root.sqsh root.old.sqsh
+	sed 's/root\.sqsh/root.old.sqsh/' root.sqsh.sha256 > root.old.sqsh.sha256
+	sync
+fi
+echo "$want  root.sqsh" > new.sum
+mv new.sqsh root.sqsh
+mv new.sum root.sqsh.sha256
+sync
+echo "installed; reboot starts it"

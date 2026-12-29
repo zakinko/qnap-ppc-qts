@@ -18,6 +18,16 @@ refuse()
 	printf 'Content-type: text/html\r\n\r\n<html><body>%s</body></html>\n' "$1"
 	exit 0
 }
+# admin USER: whether he is in the group of the administrators
+admin()
+{
+	[ "$1" = administrator ] || U=$1 awk -F: '
+	$1 == "administrators" {
+		n = split($4, m, ",")
+		for (i = 1; i <= n; i++) if (m[i] == ENVIRON["U"]) hit = 1
+	}
+	END { exit !hit }' /etc/config/group
+}
 # bad: something in the form on the input may not pass
 bad()
 {
@@ -41,9 +51,11 @@ bad()
 }
 
 [ -x "$cgi" ] || refuse 'There is no such page.'
-case ${0##*/} in
-indexnas.cgi) ;;
-*) [ -n "$REMOTE_USER" ] || refuse 'Please log in.' ;;
+[ -n "$REMOTE_USER" ] || refuse 'Please log in.'
+# Most of them ask for no more than a login.  So say here what is for all.
+case ${cgi#/usr/lib/qts/cgi/} in
+cgi-bin/index.cgi|cgi-bin/password.cgi|cgi-bin/logout.cgi) ;;
+*) admin "$REMOTE_USER" || refuse 'Not allowed.' ;;
 esac
 case $QUERY_STRING in
 *[!A-Za-z0-9_=\&./+-]*) printf '%s' "$QUERY_STRING" | bad ;;
@@ -53,11 +65,8 @@ esac && refuse 'The address has a character that is not allowed.'
 
 case $CONTENT_TYPE in
 application/x-www-form-urlencoded*) ;;
-multipart/form-data*)
-	# a file, which only the administrator may send
-	[ "$REMOTE_USER" = administrator ] || refuse 'Not allowed.'
-	exec "$cgi" "$@"
-	;;
+# A file is a firmware for the flash, or settings that are put over these with
+# all their users.  Neither is for this system.
 *) refuse 'Not a form.' ;;
 esac
 case $CONTENT_LENGTH in

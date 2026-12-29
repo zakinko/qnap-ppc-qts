@@ -1,0 +1,52 @@
+#!/bin/sh
+#
+# rc.services: the volume, the pages, SMB, and the PIC, in this order.  Each has
+# a limit of time, and one that fails does not keep the next from its start.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+log=/var/log/rc.log
+data=/share/HDA_DATA
+bad=
+exec < /dev/null
+
+# step NAME SECONDS COMMAND...
+step()
+{
+	n=$1 t=$2
+	shift 2
+	if timeout "$t" "$@" >> $log 2>&1; then
+		s=ok
+	else
+		s=FAILED
+		bad="$bad $n"
+	fi
+	echo "$n $s $(cut -d' ' -f1 /proc/uptime)" | tee -a /run/rc.state > /dev/console
+	[ $s = ok ]
+}
+volume()
+{
+	swapon /dev/sda2 2>/dev/null
+	# 1 is: there were errors, and now there are none
+	e2fsck -p /dev/sda3
+	[ $? -le 1 ] || return 1
+	mount -t ext4 /dev/sda3 $data
+}
+case $1 in
+volume) volume; exit ;;
+esac
+
+: > /run/rc.state
+# a big disk after a loss of power takes its time
+if step volume 7200 "$0" volume; then
+	step pages 60 /etc/init.d/thttpd.sh start
+	step smb 90 /etc/init.d/smb.sh start
+else
+	# without the volume the shares would be empty directories
+	step pages 60 /etc/init.d/thttpd.sh start
+fi
+step pic 20 /etc/init.d/pic.sh start
+if [ -n "$bad" ]; then
+	tspic status-red
+else
+	tspic status-green
+fi 2>/dev/null
+echo "done${bad:+ without$bad}" | tee -a /run/rc.state > /dev/console

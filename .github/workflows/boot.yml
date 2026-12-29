@@ -1,0 +1,58 @@
+name: boot
+# From a NAS without a disk to one that serves files, and what is left when
+# parts of it are broken.  Needs the caches of base, kernel and extra.
+on:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      W: /home/runner/w
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: mkdir -p "$W"
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/pkgs
+          key: pkgs-${{ hashFiles('ci/aports') }}-
+          restore-keys: pkgs-${{ hashFiles('ci/aports') }}-
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/kernel
+          key: kernel-${{ hashFiles('kernel/**') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/extra
+          key: extra-${{ hashFiles('ci/aports', 'ci/extra.sh', 'tests/anon.c') }}
+          fail-on-cache-miss: true
+      - id: e2fs
+        uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/e2fs
+          key: e2fs-${{ hashFiles('ci/aports', 'ci/e2fs.sh') }}
+      - if: steps.e2fs.outputs.cache-hit != 'true'
+        run: |
+          sh ci/alpine.sh "$W" sh ci/e2fs.sh
+          sudo chown -R "$(id -u):$(id -g)" "$W/e2fs"
+      - if: steps.e2fs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: /home/runner/w/e2fs
+          key: e2fs-${{ hashFiles('ci/aports', 'ci/e2fs.sh') }}
+      - name: dropbear with glibc
+        run: |
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -qy --no-install-recommends gcc-powerpc-linux-gnu libc6-dev-powerpc-cross > /dev/null
+          sh tests/glibc.sh "$W"
+      - run: sh ci/alpine.sh "$W" sh tests/image.sh
+      - run: sh ci/alpine.sh "$W" sh -c 'sh tests/boot/image.sh && W=/w/boot KERNEL=/w/kernel/vm/zImage.chrp IRD=/w/boot/ird.xz python3 tests/boot/vm.py /w/boot/root.sqsh'

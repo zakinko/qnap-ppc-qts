@@ -1,0 +1,7 @@
+# ssh waits for nothing but the network: rc.services may fail or hang
+::sysinit:/sbin/rc.early
+::once:/sbin/rc.services
+::respawn:/usr/sbin/dropbear -F -E -s -r /mnt/HDA_ROOT/.ssh/hostkey -D /mnt/HDA_ROOT/.ssh
+ttyS0::respawn:/sbin/getty -L 115200 ttyS0 vt100
+::ctrlaltdel:/sbin/reboot
+::shutdown:/sbin/rc.stop

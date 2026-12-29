@@ -35,6 +35,11 @@ jobs:
           path: /home/runner/w/extra
           key: extra-${{ hashFiles('ci/aports', 'ci/extra.sh', 'tests/anon.c') }}
           fail-on-cache-miss: true
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/e2fs
+          key: e2fs-${{ hashFiles('ci/aports', 'ci/e2fs.sh') }}
+          fail-on-cache-miss: true
       - name: dropbear with glibc
         run: |
           sudo apt-get update -q > /dev/null

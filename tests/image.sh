@@ -46,6 +46,7 @@ $Q $R/usr/bin/openssl version
 $Q $R/usr/sbin/dropbear -V 2>&1
 $Q $R/usr/bin/instr
 sh pic/build.sh $S $R/usr/sbin/tspic
+[ ! -d /w/e2fs ] || cp /w/e2fs/e2fsck $R/sbin/e2fsck
 cp -a tests/root/. $R/
 chown -R 0:0 $R/t $R/etc
 head -c 9 /dev/urandom | base64 > $R/etc/test-password

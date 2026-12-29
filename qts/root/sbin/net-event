@@ -1,0 +1,15 @@
+#!/bin/sh
+#
+# net-event deconfig|bound|renew|leasefail|nak: called by udhcpc
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+case $1 in
+deconfig)
+	ifconfig "$interface" 169.254.100.100 netmask 255.255.0.0
+	;;
+bound|renew)
+	ifconfig "$interface" "$ip" netmask "${subnet:-255.255.255.0}"
+	while route del default 2>/dev/null; do :; done
+	[ -z "$router" ] || route add default gw "${router%% *}"
+	for i in $dns; do echo "nameserver $i"; done > /run/resolv.conf
+	;;
+esac

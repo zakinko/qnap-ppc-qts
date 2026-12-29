@@ -1,0 +1,57 @@
+#!/bin/sh
+#
+# init of the initrd in the flash: start the root that is on the disk, and when
+# there is none that is whole, be a small system that can be reached by ssh.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs dev /dev 2>/dev/null
+exec > /dev/console 2>&1 < /dev/null
+
+# root FILE: mount it on /new when it is what was installed
+root()
+{
+	[ -s "/disk/$1" ] && [ -s "/disk/$1.sha256" ] ||
+	    { echo "boot: no $1"; return 1; }
+	read -r want _ < "/disk/$1.sha256"
+	have=$(sha256sum < "/disk/$1") && [ "${have%% *}" = "$want" ] ||
+	    { echo "boot: $1 is damaged"; return 1; }
+	mount -t squashfs -o loop,ro "/disk/$1" /new ||
+	    { echo "boot: $1 does not mount"; return 1; }
+	[ -x /new/sbin/init ] && return 0
+	echo "boot: $1 has no init"
+	umount /new
+	return 1
+}
+start()
+{
+	n=0
+	# a disk takes its time to spin up
+	until [ -b /dev/sda ]; do
+		n=$((n + 1))
+		[ $n -le 20 ] || { echo "boot: no disk"; return 1; }
+		sleep 1
+	done
+	[ -b /dev/sda1 ] || sleep 2
+	[ -b /dev/sda1 ] || { echo "boot: no partition"; return 1; }
+	e2fsck -p /dev/sda1 > /dev/null
+	mount -t ext4 -o noatime /dev/sda1 /disk ||
+	    { echo "boot: the first partition does not mount"; return 1; }
+	root root.sqsh || root root.old.sqsh || { umount /disk; return 1; }
+}
+mkdir -p /disk /new
+ok=
+case " $(cat /proc/cmdline) " in
+*' rescue '*) echo "boot: rescue was asked for" ;;
+*) start && ok=1 ;;
+esac > /why 2>&1
+cat /why
+if [ -n "$ok" ]; then
+	mount --move /disk /new/mnt/HDA_ROOT
+	for d in proc sys dev; do mount --move /$d /new/$d; done
+	exec switch_root -c /dev/console /new /sbin/init
+fi
+mount -t tmpfs -o size=8m tmpfs /run
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+exec /bin/busybox init

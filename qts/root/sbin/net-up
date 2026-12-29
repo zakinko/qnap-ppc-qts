@@ -1,0 +1,28 @@
+#!/bin/sh
+#
+# net-up [uLinux.conf]: the first network interface, as the settings of QTS say,
+# or with DHCP.  Until an answer comes the address is the one that these models
+# always had without DHCP.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+get()
+{
+	[ -r "$conf" ] && awk -v k="$1" '
+	/^\[/ { in_it = $0 ~ /^\[eth0\]/ }
+	in_it && (i = index($0, "=")) {
+		n = substr($0, 1, i - 1); v = substr($0, i + 1)
+		gsub(/^[ \t]+|[ \t\r]+$/, "", n); gsub(/^[ \t]+|[ \t\r]+$/, "", v)
+		if (n == k && v ~ /^[A-Za-z0-9.]*$/) { print v; exit }
+	}' "$conf"
+}
+conf=$1
+ifconfig lo 127.0.0.1
+[ -d /sys/class/net/eth0 ] || modprobe e1000 2>/dev/null
+[ -d /sys/class/net/eth0 ] || { echo "net-up: no eth0"; exit 1; }
+if [ "$(get 'Use DHCP')" = FALSE ] && a=$(get 'IP Address') && [ -n "$a" ] &&
+    ifconfig eth0 "$a" netmask "$(get 'Subnet Mask')"; then
+	g=$(get Gateway)
+	[ -z "$g" ] || [ "$g" = "$a" ] || route add default gw "$g"
+	exit 0
+fi
+ifconfig eth0 169.254.100.100 netmask 255.255.0.0
+udhcpc -i eth0 -s /sbin/net-event -b -t 3 -T 2 -A 20 > /dev/null 2>&1 &

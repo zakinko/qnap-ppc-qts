@@ -1,26 +1,25 @@
 #!/bin/sh
 #
-# init.qts: after the switch to the root on the disk: what is written goes to an
-# overlay on the first partition, as the root is a read-only image.
+# rc.early: what a login by ssh needs.  The root is a read-only image, and what
+# is written to /etc goes to an overlay on the first partition.  /home has none:
+# nothing that a page makes can then be fetched from the server.
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
-modprobe overlay
-for d in etc home; do
-	mkdir -p /mnt/HDA_ROOT/.over/$d /mnt/HDA_ROOT/.work/$d
-	mount -t overlay -o lowerdir=/$d,upperdir=/mnt/HDA_ROOT/.over/$d,workdir=/mnt/HDA_ROOT/.work/$d \
-	    overlay /$d
-done
+exec > /dev/console 2>&1 < /dev/null
 for d in /run /tmp /var; do mount -t tmpfs -o size=16m tmpfs $d; done
 chmod 1777 /tmp
 ln -s /run /var/run
 mkdir -p /var/lock/NAS /var/lock/subsys /var/log /var/tmp /tmp/config \
     /dev/pts /dev/shm
 mount -t devpts devpts /dev/pts
-swapon /dev/sda2
-mount -t ext4 /dev/sda3 /share/HDA_DATA
+modprobe overlay
+o=/mnt/HDA_ROOT/.over/etc w=/mnt/HDA_ROOT/.work/etc
+mkdir -p $o $w
+mount -t overlay -o lowerdir=/etc,upperdir=$o,workdir=$w overlay /etc ||
+    echo "rc: changes of the settings will not be kept"
 # The loader of uClibc looks into this file first.  ldconfig also puts /usr/lib
 # in it, and then a program for uClibc gets the libgcc of Alpine, and with that
 # musl; so let it see nothing but the libraries for uClibc.
-if [ ! -s /etc/ld.so.cache ]; then
+if [ -e /lib/ld-uClibc.so.0 ] && [ ! -s /etc/ld.so.cache ]; then
 	c=/tmp/ldconfig
 	mkdir -p $c/etc $c/lib $c/usr/lib/qts
 	cp /etc/ld.so.conf $c/etc/
@@ -30,3 +29,4 @@ if [ ! -s /etc/ld.so.cache ]; then
 	mv $c/etc/ld.so.cache /etc/
 	rm -r $c
 fi
+/sbin/net-up /etc/config/uLinux.conf

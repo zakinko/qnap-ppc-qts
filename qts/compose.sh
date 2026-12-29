@@ -32,6 +32,10 @@ rm -rf "$root/home/httpd/cgi-bin/hwtest" "$root/home/httpd/Qdownload" \
 # The file manager has a link to /share below the pages, and the server gives
 # what is behind it to everyone who has a login, whoever may use the share.
 rm -rf "$root/home/httpd/cgi-bin/filemanager" "$root/home/httpd/Qfilemanager"
+# These put all settings back, and with them a password that is known to all.
+rm -rf "$root/home/httpd/cgi-bin/reset_all" "$root/home/httpd/cgi-bin/tools.cgi"
+# left behind by those who made the firmware
+rm -rf "$root/home/httpd/cgi-bin/data/inc/CVS"
 # a password with $(...) in it is run by the CGI as root: look at the input first
 (cd "$root/home/httpd" && find . -name '*.cgi' -type f) | while read -r f; do
 	mkdir -p "$q/cgi/${f%/*}"
@@ -43,11 +47,17 @@ cp -a "$ext/usr/local/sbin/thttpd" "$root/usr/local/sbin/"
 # the tools behind the pages; what busybox and Alpine have is not taken
 for f in addshare bcclient check_hds_size check_flash cnt_phy_nic daemon_mgr \
     eth_util gen_hostname get_sg_info get_time getcfg hd_util hdsuspend \
-    hotswap http_link init_nas_cache init_nic init_scsi_hd initdisk initsem \
-    ldconfig nasutil nic_getinfo qraid1 report_log \
-    reset_all setcfg smbtools storage_boot_init write_log; do
+    http_link init_nas_cache init_nic initsem \
+    ldconfig nasutil nic_getinfo report_log setcfg smbtools write_log; do
 	[ ! -L "$ird/sbin/$f" ] && [ ! -e "$ird/sbin/$f" ] ||
 	    { rm -f "$root/sbin/$f"; cp -a "$ird/sbin/$f" "$root/sbin/"; }
+done
+
+# The disk has the root on it, and a page can format it with these.  A new disk
+# is made by nas-setup in the rescue system.
+for f in fdisk mke2fs mkfs.ext2 mkfs.vfat mkfs.minix mkfs.reiser mkfs.btrfs \
+    mkdosfs mkswap; do
+	rm -f "$root/sbin/$f" "$root/usr/sbin/$f" "$root/bin/$f" "$root/usr/bin/$f"
 done
 
 # their busybox has options for the password that others do not have
@@ -64,8 +74,8 @@ ln -sf /usr/lib/qts/account "$root/usr/bin/passwd"
 cp -a "$ird/etc/default_config" "$root/etc/"
 rm -rf "$root/etc/config"
 cp -a "$ird/etc/default_config" "$root/etc/config"
-# the password of guest is known to all
-sed -i 's/^guest:[^:]*:/guest:!:/' "$root/etc/default_config/shadow" \
+# the passwords of both are known to all: nas-password sets the one that is used
+sed -i -e 's/^guest:[^:]*:/guest:!:/' -e 's/^administrator:[^:]*:/administrator:!:/' "$root/etc/default_config/shadow" \
     "$root/etc/config/shadow"
 # and so are those of SMB, which nothing reads any more
 : > "$root/etc/config/smbpasswd"
@@ -76,6 +86,8 @@ for f in passwd group shadow; do
 done
 mkdir -p "$root/etc/logs" "$root/etc/init.d"
 ln -sf config/smb.conf "$root/etc/smb.conf"
+ln -sf /run/resolv.conf "$root/etc/resolv.conf"
+echo /bin/sh > "$root/etc/shells"
 cp -a "$ird"/etc/init.d/thttpd.sh "$root/etc/init.d/"
 # any file that may be executed was a CGI
 sed -i "s/-c '\*\*\.\*'/-c '**.cgi'/" "$root/etc/init.d/thttpd.sh"

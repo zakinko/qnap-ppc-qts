@@ -12,11 +12,11 @@ cp /w/pkgs/keys/*.pub $H/etc/apk/keys/
 { cat /etc/apk/repositories; echo /w/pkgs/main; } > $H/etc/apk/repositories
 apk add -q --root $H --initdb --no-scripts --no-cache musl busybox coreutils \
     qemu-system-ppc qemu-ppc samba-client curl e2fsprogs squashfs-tools \
-    cpio xz binutils-ppc
+    cpio xz binutils-ppc openssh-client-default dropbear
 for a in sh awk grep sed tar; do
 	[ -e $H/bin/$a ] || ln -s busybox $H/bin/$a
 done
 rm -f /w/root/etc/test-password
-tar czf /w/bundle.tgz -C /w host root kernel/vm vm/ird.xz
+tar czf /w/bundle.tgz -C /w host root kernel/vm e2fs
 ls -l /w/bundle.tgz
 sha256sum /w/bundle.tgz

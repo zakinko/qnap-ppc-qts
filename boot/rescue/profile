@@ -1,0 +1,6 @@
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+[ -z "$SSH_TTY" ] || {
+	echo "This is the rescue system in the flash of the NAS:"
+	sed 's/^/  /' /why
+	echo "nas-setup makes a new disk, and nas-install puts a root on it."
+}

@@ -1,0 +1,3 @@
+#!/bin/sh
+# getcfg SECTION KEY ... -d DEFAULT
+while [ $# -gt 0 ]; do [ "$1" != -d ] || echo "$2"; shift; done

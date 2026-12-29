@@ -1,0 +1,3 @@
+administrators:x:0:administrator
+everyone:x:100:administrator
+guest:x:65534:guest
