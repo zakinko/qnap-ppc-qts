@@ -57,4 +57,6 @@ $1 == ENVIRON["U"] { $2 = ENVIRON["H"]; seen = 1 }
 { print }
 END { if (!seen) print ENVIRON["U"], ENVIRON["H"], 14233, 0, 99999, 7, "", "", "" }
 ' $shadow > $new && mv $new $shadow || { rm -f $new; exit 1; }
-[ "$hash" != '!' ]
+# they do not tell Samba of every change, and then the old password would do
+[ "$hash" = '!' ] && pass=
+/usr/local/samba/bin/smbpasswd "$user" "$pass"

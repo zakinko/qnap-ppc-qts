@@ -26,7 +26,15 @@ echo /usr/lib/qts > "$root/etc/ld.so.conf"
 # the pages, and the server that has the login for them
 cp -a "$ext/home" "$root/"
 rm -rf "$root/home/httpd/cgi-bin/hwtest" "$root/home/httpd/Qdownload" \
-    "$root/home/httpd/cgi-bin/Qdownload" "$root/home/Qhttpd"
+    "$root/home/httpd/cgi-bin/Qdownload" "$root/home/Qhttpd" \
+    "$root/home/httpd/cgi-bin/Qmultimedia" "$root/home/httpd/Qmultimedia" \
+    "$root/home/httpd/console.cgi"
+# a password with $(...) in it is run by the CGI as root: look at the input first
+(cd "$root/home/httpd" && find . -name '*.cgi' -type f) | while read -r f; do
+	mkdir -p "$q/cgi/${f%/*}"
+	mv "$root/home/httpd/$f" "$q/cgi/$f"
+	ln -s /usr/lib/qts/guard "$root/home/httpd/$f"
+done
 cp -a "$ext/usr/local/sbin/thttpd" "$root/usr/local/sbin/"
 
 # the tools behind the pages; what busybox and Alpine have is not taken

@@ -4,6 +4,7 @@
 # of ksmbd.
 #
 #	smbpasswd -a USER PASSWORD	add USER, or change the password
+#	smbpasswd USER PASSWORD		change the password
 #	smbpasswd -a -n USER		add USER with no password
 #	smbpasswd -x USER		remove USER
 #
@@ -13,10 +14,18 @@
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 umask 077
 db=/etc/config/ksmbdpwd.db
+# a user that a share names is not removed, so do not show it the shares
+none=/run/ksmbd-none.conf
+
 drop()
 {
-	[ ! -e $db ] || ksmbd.adduser -d -P $db "$1" > /dev/null 2>&1
-	ksmbd.control -r > /dev/null 2>&1
+	[ -s $db ] || return 0
+	echo '[global]' > $none
+	ksmbd.adduser -d -C $none -P $db "$1" > /dev/null 2>&1
+	if cut -d: -f1 $db | grep -Fqx -- "$1"; then
+		echo "smbpasswd: $1 is still there" >&2
+		exit 1
+	fi
 }
 case $1 in
 -x)
@@ -27,7 +36,7 @@ case $1 in
 -a)
 	shift
 	;;
-*)
+-*)
 	echo "smbpasswd: not known here: $1" >&2
 	exit 1
 	;;
@@ -42,10 +51,5 @@ if [ -z "$2" ]; then
 	drop "$1"
 	exit 1
 fi
-if [ -e $db ] && ksmbd.adduser -u -P $db -p "$2" "$1" > /dev/null 2>&1; then
-	:
-else
-	ksmbd.adduser -a -P $db -p "$2" "$1" > /dev/null || exit 1
-fi
-ksmbd.control -r > /dev/null 2>&1
-exit 0
+# with neither -a nor -u it does what is needed
+exec ksmbd.adduser -P $db -p "$2" "$1" > /dev/null

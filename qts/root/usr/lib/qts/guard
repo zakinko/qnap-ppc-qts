@@ -1,0 +1,75 @@
+#!/bin/sh
+#
+# guard: runs a CGI of QNAP, when what came for it can do no harm.  They put
+# what they get, passwords too, into a command for the shell, so any user could
+# run what he liked as root.  Here nobody comes past without a login, and
+# nothing that means something to the shell between double quotes does.
+
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+here=$(pwd -P)
+case $here/ in
+/home/httpd/*) ;;
+*) exit 1 ;;
+esac
+cgi=/usr/lib/qts/cgi${here#/home/httpd}/${0##*/}
+
+refuse()
+{
+	printf 'Content-type: text/html\r\n\r\n<html><body>%s</body></html>\n' "$1"
+	exit 0
+}
+# bad: something in the form on the input may not pass
+bad()
+{
+	# an end of line that is not from an & is as bad as a quote
+	tr '\n\r+&' '"" \n' | awk '
+	BEGIN { for (i = 0; i < 16; i++) hex[sprintf("%x", i)] = hex[sprintf("%X", i)] = i }
+	{
+		s = $0
+		while ((i = index(s, "%")) > 0) {
+			h = substr(s, i + 1, 1)
+			l = substr(s, i + 2, 1)
+			if (!(h in hex) || !(l in hex)) { hit = 1; exit }
+			c = hex[h] * 16 + hex[l]
+			# 34 " 36 $ 37 % 39 single quote 92 \ 96 `, and control characters
+			if (c == 34 || c == 36 || c == 37 || c == 39 || c == 92 || c == 96 || c < 32 || c == 127) { hit = 1; exit }
+			s = substr(s, i + 3)
+		}
+		if ($0 ~ /["$\\`\047]/) { hit = 1; exit }
+	}
+	END { exit !hit }'
+}
+
+[ -x "$cgi" ] || refuse 'There is no such page.'
+case ${0##*/} in
+indexnas.cgi) ;;
+*) [ -n "$REMOTE_USER" ] || refuse 'Please log in.' ;;
+esac
+case $QUERY_STRING in
+*[!A-Za-z0-9_=\&./+-]*) printf '%s' "$QUERY_STRING" | bad ;;
+*) false ;;
+esac && refuse 'The address has a character that is not allowed.'
+[ "$REQUEST_METHOD" = POST ] || exec "$cgi" "$@"
+
+case $CONTENT_TYPE in
+application/x-www-form-urlencoded*) ;;
+multipart/form-data*)
+	# a file, which only the administrator may send
+	[ "$REMOTE_USER" = administrator ] || refuse 'Not allowed.'
+	exec "$cgi" "$@"
+	;;
+*) refuse 'Not a form.' ;;
+esac
+case $CONTENT_LENGTH in
+''|*[!0-9]*|??????*) refuse 'The form is too long.' ;;
+esac
+umask 077
+form=$(mktemp /run/form.XXXXXX) || exit 1
+head -c "$CONTENT_LENGTH" > "$form"
+if bad < "$form"; then
+	rm -f "$form"
+	refuse 'These characters are not allowed: &quot; $ % &#39; \ `'
+fi
+exec 0< "$form"
+rm -f "$form"
+exec "$cgi" "$@"

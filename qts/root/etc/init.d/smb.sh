@@ -12,9 +12,9 @@ make_conf()
 {
 	umask 077
 	mkdir -p /etc/ksmbd
-	# this must not change under a reader, nor by two at once
-	ksmbd-conf /etc/passwd /etc/group $conf > $out.$$ && mv $out.$$ $out
 	[ -e $db ] || : > $db
+	# this must not change under a reader, nor by two at once
+	ksmbd-conf /etc/passwd /etc/group $db $conf > $out.$$ && mv $out.$$ $out
 }
 start()
 {

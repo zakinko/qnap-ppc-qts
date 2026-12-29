@@ -3,5 +3,5 @@
 # ksmbd-watch EVENTS DIRECTORY FILE: called by inotifyd.  Samba looked after its
 # smb.conf by itself, so the programs of QNAP tell nobody of a change.
 case $3 in
-smb.conf|passwd|group) exec /etc/init.d/smb.sh reload ;;
+smb.conf|passwd|group|ksmbdpwd.db) exec /etc/init.d/smb.sh reload ;;
 esac

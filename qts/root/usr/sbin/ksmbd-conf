@@ -1,28 +1,38 @@
 #!/usr/bin/awk -f
 #
-# ksmbd-conf /etc/passwd /etc/group SMB.CONF: write ksmbd.conf from the smb.conf
+# ksmbd-conf /etc/passwd /etc/group KSMBDPWD.DB SMB.CONF: write ksmbd.conf from the smb.conf
 # that the programs of QNAP keep.  Only what is named here is taken.  A share
 # always wants a user with a password, whatever the file says of guests: the
 # default of 1.2.1 lets everybody in.  Groups are written out as their users, as
-# ksmbd does not know those who have a group only as their first one.
+# ksmbd does not know those who have a group only as their first one.  A list in
+# which nobody is known to ksmbd is no list for it, and everybody gets in: so
+# only those that it knows are written, and a share that is left with none of
+# them for "valid users" is left out.
 
 function trim(s) { gsub(/^[ \t]+|[ \t\r]+$/, "", s); return s }
 
-# users LIST: the names in LIST, groups replaced, without the quotes
+# users LIST: those of LIST that ksmbd knows, groups replaced, without quotes
 function users(list,   n, i, a, u, out) {
+	gsub(/"/, "", list)
 	n = split(list, a, ",")
-	out = ""
+	list = ""
 	for (i = 1; i <= n; i++) {
 		u = trim(a[i])
-		gsub(/"/, "", u)
-		if (u ~ /^[@+&]/) {
-			u = member[substr(u, 2)]
-			sub(/,$/, "", u)
-		}
-		if (u != "")
-			out = out (out == "" ? "" : ",") u
+		list = list (u ~ /^[@+&]/ ? member[substr(u, 2)] : u) ","
 	}
+	n = split(list, a, ",")
+	out = ""
+	for (i = 1; i <= n; i++)
+		if (a[i] in known)
+			out = out (out == "" ? "" : ",") a[i]
 	return out
+}
+# done: write the share that has been read, unless nobody may use it
+function done() {
+	if (text != "" && !closed)
+		printf "%s", text
+	text = ""
+	closed = 0
 }
 
 BEGIN {
@@ -32,34 +42,36 @@ BEGIN {
 	global["workgroup"] = global["server string"] = 1
 	print "; made by ksmbd-conf"
 }
-FNR == 1 { file++ }
-file == 1 {
+FILENAME == ARGV[1] {
 	split($0, a, ":")
 	first[a[4]] = first[a[4]] a[1] ","
 	next
 }
-file == 2 {
+FILENAME == ARGV[2] {
 	split($0, a, ":")
 	member[a[1]] = first[a[3]] a[4]
 	next
 }
+FILENAME == ARGV[3] {
+	split($0, a, ":")
+	known[a[1]] = 1
+	next
+}
 /^[ \t]*[;#]/ { next }
 /^[ \t]*\[/ {
+	done()
 	s = trim($0)
 	sub(/^\[/, "", s)
 	sub(/\].*$/, "", s)
 	inglobal = tolower(s) == "global"
-	printf "\n[%s]\n", s
-	if (inglobal) {
-		print "\tmap to guest = never"
-		print "\tserver min protocol = SMB2_10"
-		print "\tserver signing = mandatory"
-	} else {
-		print "\tguest ok = no"
-		print "\tread only = yes"
-		print "\tcreate mask = 0660"
-		print "\tdirectory mask = 0770"
-	}
+	text = "\n[" s "]\n" (inglobal ? \
+	    "\tmap to guest = never\n" \
+	    "\tserver min protocol = SMB2_10\n" \
+	    "\tserver signing = mandatory\n" : \
+	    "\tguest ok = no\n" \
+	    "\tread only = yes\n" \
+	    "\tcreate mask = 0660\n" \
+	    "\tdirectory mask = 0770\n")
 	next
 }
 /=/ {
@@ -72,11 +84,12 @@ file == 2 {
 		next
 	if (k ~ / users$| list$/) {
 		v = users(v)
-		# a list of nobody is not the same as no list
-		if (v == "")
-			v = k == "valid users" ? "root" : ""
-		if (v == "")
+		if (v == "") {
+			if (k == "valid users")
+				closed = 1
 			next
+		}
 	}
-	printf "\t%s = %s\n", k, v
+	text = text "\t" k " = " v "\n"
 }
+END { done() }
