@@ -1,0 +1,26 @@
+name: web
+# Who gets what of the pages.  The server and the pages are of QNAP and not
+# here; this runs what is ours, and shows that audit.py finds holes.  The same
+# audit.py is run at home against the whole system: see tests/web/README.md.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - qts/root/usr/lib/qts/**
+      - tests/web/**
+      - .github/workflows/web.yml
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -I tests/web/selftest.py
+      - run: sh ci/alpine.sh "$PWD" sh tests/web/guard.sh
