@@ -89,7 +89,7 @@ def same(g):
     check("the files are the same", o.replace(" ", "").replace("-", "").split("\n"), [sha(f"{W}/up")] * 2)
     check("no journal had to be read again", g.ssh("dmesg | grep -c 'recovery complete'")[1], "0")
 
-for how in "poweroff", "reboot":
+for how in "poweroff", "reboot", "halt":
     print("==", how)
     down(g, how)
     g.start()

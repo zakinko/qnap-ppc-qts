@@ -101,6 +101,7 @@ for d in $(cd "$ird/share" && echo HD?_DATA external/sd?); do
 done
 
 # what is ours in the place of theirs
+rm -f "$root/sbin/halt"
 cp -a "$top/root/." "$root/"
 chown 0:0 "$root"
 chown -R 0:0 "$root/etc" "$root/home" "$root/usr/local" "$q" "$root/sbin"

@@ -24,6 +24,7 @@ sh boot/initrd.sh /w/root /w/e2fs $K /w/boot/ird.xz /w/kernel/vm
 for f in passwd shadow group; do ln -sf config/$f $R/etc/$f; done
 mkdir -p $R/home $R/mnt/HDA_ROOT $R/share/HDA_DATA $R/usr/lib/qts
 cp -a tests/boot/stub/. $R/
+rm -f $R/sbin/halt
 cp -a qts/root/. $R/
 ln -sf /bin/busybox $R/usr/lib/qts/busybox
 ln -sf /usr/lib/qts/account $R/bin/adduser

@@ -1,0 +1,4 @@
+#!/bin/sh
+#
+# halt: the button of the page calls this, and the power has to go off
+exec /sbin/poweroff
