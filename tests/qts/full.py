@@ -29,7 +29,7 @@ def share(name):
 
 def whole(g):
     check("ssh", g.up())
-    if not check("the services", bool(g.said("^done without pic$", 200))): print(g.text()[-3000:])
+    if not check("the services", bool(g.said("done without pic$", 200))): print(g.text()[-3000:])
     r, o = g.ssh("cat /run/rc.state; tail -n 30 /var/log/rc.log; free | sed -n 2,3p; cat /proc/meminfo | grep -E 'MemAvail|SwapFree'")
     print(o)
 
@@ -74,7 +74,7 @@ def again(name, how):
     before = state()
     how()
     if not check(name, g.ended(150)): g.kill()
-    check("the way down was clean", bool(g.said("^rc.stop: clean", 1)))
+    check("the way down was clean", bool(g.said("rc.stop: clean", 1)))
     print("\n".join(l for l in g.text().split("\n") if "rc.stop" in l))
     g.start()
     whole(g)

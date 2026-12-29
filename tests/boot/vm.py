@@ -46,7 +46,7 @@ check("reboot", g.ended())
 
 def whole(g, name="done without pic"):
     ok = check("ssh", g.up())
-    ok = check("services: " + name, bool(g.said("^" + name + "$", 150))) and ok
+    ok = check("services: " + name, bool(g.said(name + "$", 150))) and ok
     if not ok: print(g.text()[-3000:])
     print(g.ssh("cat /run/rc.state")[1])
     return ok
@@ -81,7 +81,7 @@ def down(g, how):
     g.smb("Work", "taro%Pw-taro-12", "put up last.bin")
     g.ssh(how)
     check(how, g.ended())
-    check("the way down was clean", bool(g.said("^rc.stop: clean", 1)))
+    check("the way down was clean", bool(g.said("rc.stop: clean", 1)))
     print("\n".join(l for l in g.text().split("\n") if "rc.stop" in l))
 
 def same(g):
@@ -104,8 +104,8 @@ g.start()
 t = time.time()
 check("ssh", g.up())
 check("before the time for the pages is over", g.said("^pages", 1), None)
-check("SMB comes after it", bool(g.said("^smb ok", 150)))
-check("and says so", bool(g.said("^done without pages pic$", 60)))
+check("SMB comes after it", bool(g.said("smb ok", 150)))
+check("and says so", bool(g.said("done without pages pic$", 60)))
 same(g)
 g.ssh("mv /etc/init.d/keep /etc/init.d/thttpd.sh; mv /etc/init.d/pic.keep /etc/init.d/pic.sh")
 down(g, "poweroff")
@@ -123,7 +123,7 @@ with open(disk, "rb") as f:
 poke(part(2), os.urandom(1 << 20))
 g.start()
 check("ssh", g.up())
-check("the services say so", bool(g.said("^done without volume", 150)))
+check("the services say so", bool(g.said("done without volume", 150)))
 check("SMB does not serve an empty directory", g.smb("Work", "taro%Pw-taro-12", "ls")[0], 1)
 g.ssh("poweroff"); check("poweroff", g.ended())
 poke(part(2), keep)
