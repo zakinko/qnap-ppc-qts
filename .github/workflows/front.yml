@@ -1,0 +1,33 @@
+name: front
+# lighttpd for ppc.  Needs the packages of base in the cache.
+on:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  front:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      W: /home/runner/w
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: mkdir -p "$W"
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/pkgs
+          key: pkgs-${{ hashFiles('ci/aports') }}-
+          restore-keys: pkgs-${{ hashFiles('ci/aports') }}-
+          fail-on-cache-miss: true
+      - name: build
+        run: sh ci/alpine.sh "$W" sh ci/front.sh
+      - run: sudo chown -R "$(id -u):$(id -g)" "$W/front"
+      - uses: actions/cache/save@v6
+        with:
+          path: /home/runner/w/front
+          key: front-${{ hashFiles('ci/aports', 'ci/front.sh') }}
