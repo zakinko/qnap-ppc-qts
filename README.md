@@ -11,8 +11,9 @@ put the image together, the tests) is in
 [qts-alpine-ci](https://github.com/zakinko/qts-alpine-ci). This repository is for
 what only these models need.
 
-No file of QNAP, no image and no key is in here. Nothing of QNAP
-is downloaded: QNAP offers no firmware for these models any more.
+No file of QNAP, no image and no key is in here, and nothing of QNAP is
+downloaded: QNAP offers no firmware for these models any more. The scripts in
+`qts/` work on the firmware that the owner of a NAS has.
 
 ## Models
 
@@ -35,8 +36,19 @@ QEMU has no MPC8241. The tests start the same choice of kernel on a pegasos2 wit
 the base also run on the 603e of qemu-ppc, and all of them are searched for
 instructions that a 603e does not have.
 
+`qts/compose.sh` puts the management pages of firmware 1.2.1 on that base. Its
+programs are for uClibc 0.9.27 and keep their own libraries in `/usr/lib/qts`.
+Samba, Apache, ProFTPD and the download and multimedia programs are left out.
+SMB is ksmbd: the users and shares made in the pages are written over to it, SMB1
+and guests are refused, and a user with an empty password is locked. A check in
+front of every CGI wants a login and refuses the characters that the old programs
+hand to a shell. In a guest with 64 MB the login, the users and the shares work.
+There is no driver for the PIC of the board yet, so the LEDs, the beeper and the
+buttons do nothing, and `filemanager.cgi` crashes.
+
 The workflows are started by hand: `base`, `extra` and `kernel` leave what they
-build in the cache, `test` uses it, and `look` shows how far a kernel comes.
+build in the cache, `test` uses it, `look` shows how far a kernel
+comes, and `bundle` keeps the parts of the test for a day to run it at home.
 
 ## Licence
 
