@@ -1,0 +1,48 @@
+#!/bin/sh
+# run: the guest of vm.py.  It says ASK on the console when the PIC has to act.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t tmpfs tmpfs /run
+mount -t tmpfs tmpfs /var
+exec < /dev/console > /dev/console 2>&1
+say() { echo "$@"; }
+# the port of the PIC of the test, which the firmware of the pegasos2 does not know
+say SETSERIAL $(setserial /dev/ttyS1 port 0x2f8 irq 3 baud_base 115200 autoconfig 2>&1; setserial -g /dev/ttyS1)
+grep 02f8 /proc/ioports
+
+say NODRIVER $(tspic beep 2>&1; echo rc $?)
+say ASK power
+sleep 2
+say NODRIVER-EVENTS $(cat /run/events 2>/dev/null | wc -l)
+
+used() { sync; echo 3 > /proc/sys/vm/drop_caches; sleep 1; awk '/^MemAvailable/ { print $2 }' /proc/meminfo; }
+a=$(used)
+/etc/init.d/pic.sh start
+say START rc $?
+b=$(used)
+say MEMORY available $a before, $b after, $(awk '/^(Rss|Pss|Private_Dirty):/ { printf "%s %s ", $1, $2 }' /proc/$(cat /run/tspic.pid)/smaps_rollup)
+for c in 76 77 80 81 84 85 86 87 88 89; do
+	/sbin/pic_raw $c
+	say RAW $c rc $?
+	sleep 1
+done
+for e in power copy reset noise many damaged gone back; do
+	say ASK $e
+	sleep 4
+	say AFTER $e: $(tail -n 1 /run/events 2>/dev/null) $(cat /run/events 2>/dev/null | wc -l)
+	case $e in gone|back) tspic beep; say BEEP $e rc $? ;; esac
+	sleep 1
+done
+grep '^ *3:' /proc/interrupts
+/etc/init.d/pic.sh stop
+say STOP rc $? $(tspic beep 2>&1)
+dmesg | grep -iE 'oops|BUG|nobody cared|WARN'
+# what the button does on the NAS, with a poweroff that only says so
+mkdir -p /run/b
+printf '#!/bin/sh\necho POWEROFF\n' > /run/b/poweroff
+chmod 755 /run/b/poweroff
+sed 's,^export PATH=,&/run/b:,' /etc/pic/event > /run/event
+sh /run/event power
+say END
+sleep 2
+poweroff -f
+sleep 60

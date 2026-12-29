@@ -1,0 +1,17 @@
+#!/bin/sh
+#
+# pic_raw NUMBER: the program of QTS writes to a device that is not here
+case $1 in
+76) c=power-blink ;;
+77) c=power-on ;;
+80) c=beep ;;
+81) c=beep-long ;;
+84) c=status-red-blink ;;
+85) c=status-green-blink ;;
+86) c=status-green ;;
+87) c=status-red ;;
+88) c=status-both-blink ;;
+89) c=status-off ;;
+*) echo "usage: pic_raw NUMBER" >&2; exit 2 ;;
+esac
+exec /usr/sbin/tspic $c

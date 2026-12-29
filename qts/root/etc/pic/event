@@ -1,0 +1,9 @@
+#!/bin/sh
+#
+# event power|copy|reset: a button was pressed.  The reset button of QTS puts
+# back a password that is known to all, and so it does nothing here.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+case $1 in
+power) poweroff ;;
+*) logger -t pic "nothing is set for the button $1" ;;
+esac

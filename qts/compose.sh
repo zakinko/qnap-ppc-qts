@@ -41,8 +41,8 @@ cp -a "$ext/usr/local/sbin/thttpd" "$root/usr/local/sbin/"
 for f in addshare bcclient check_hds_size check_flash cnt_phy_nic daemon_mgr \
     eth_util gen_hostname get_sg_info get_time getcfg hd_util hdsuspend \
     hotswap http_link init_nas_cache init_nic init_scsi_hd initdisk initsem \
-    ldconfig nasutil nic_getinfo pic_msg pic_raw picd qraid1 report_log \
-    reset_all set_status_led setcfg smbtools storage_boot_init write_log; do
+    ldconfig nasutil nic_getinfo qraid1 report_log \
+    reset_all setcfg smbtools storage_boot_init write_log; do
 	[ ! -L "$ird/sbin/$f" ] && [ ! -e "$ird/sbin/$f" ] ||
 	    { rm -f "$root/sbin/$f"; cp -a "$ird/sbin/$f" "$root/sbin/"; }
 done

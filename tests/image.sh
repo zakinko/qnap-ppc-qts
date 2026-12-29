@@ -45,6 +45,7 @@ echo abc | $Q $R/usr/bin/openssl sha256
 $Q $R/usr/bin/openssl version
 $Q $R/usr/sbin/dropbear -V 2>&1
 $Q $R/usr/bin/instr
+sh pic/build.sh $S $R/usr/sbin/tspic
 cp -a tests/root/. $R/
 chown -R 0:0 $R/t $R/etc
 head -c 9 /dev/urandom | base64 > $R/etc/test-password

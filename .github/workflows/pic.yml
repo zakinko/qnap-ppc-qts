@@ -1,0 +1,46 @@
+name: pic
+# The program for the PIC: against a pty with the sanitizers, and in a guest
+# whose second serial port has a PIC played by the test.  Needs the caches of
+# base and kernel.
+on:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  pic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      W: /home/runner/w
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: pty
+        run: |
+          mkdir -p "$W" "$W/pty"
+          cd "$W/pty"
+          printf '#!/bin/sh\necho "$1" >> %s\n' "$PWD/log" > event
+          chmod 755 event
+          s=$GITHUB_WORKSPACE
+          f="-std=c11 -g -O1 -Wall -Wextra -Wconversion -Wshadow -Werror -fsanitize=address,undefined -fno-sanitize-recover"
+          gcc $f -o parse "$s/tests/pic/parse.c"
+          ./parse
+          gcc -std=c11 -O2 -fanalyzer -Werror -c -o a.o "$s/pic/tspic.c"
+          gcc $f -DSOCK_PATH="\"$PWD/sock\"" -DEVENT_PROG="\"$PWD/event\"" -o tspic "$s/pic/tspic.c"
+          sudo python3 "$s/tests/pic/host.py" "$PWD/tspic" "$PWD/sock" "$PWD/log"
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/pkgs
+          key: pkgs-${{ hashFiles('ci/aports') }}-
+          restore-keys: pkgs-${{ hashFiles('ci/aports') }}-
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/kernel
+          key: kernel-${{ hashFiles('kernel/**') }}
+          fail-on-cache-miss: true
+      - run: sh ci/alpine.sh "$W" sh -c 'sh tests/pic/image.sh && python3 tests/pic/vm.py /w/kernel/vm/zImage.chrp /w/picvm/ird.xz /w/picvm/disk.img'
