@@ -65,7 +65,7 @@ for t; do
 	log=$V/$t.log
 	timeout 900 qemu-system-ppc -M pegasos2 -cpu "${CPU:-750cxe_v3.1b}" -m 64 \
 	    -display none -serial file:$log -monitor none -no-reboot \
-	    -kernel $K -initrd $i -append "console=ttyS0 panic=1 t=$t" \
+	    -kernel $K -initrd $i -append "console=ttyS0 panic=1 loglevel=4 t=$t" \
 	    -device sii3112,id=sata \
 	    -drive if=none,id=d0,format=raw,file=$V/disk.img \
 	    -device ide-hd,drive=d0,bus=sata.0 \
@@ -92,7 +92,7 @@ for t; do
 	wait $q 2>/dev/null || true
 	echo "=== $t"
 	if grep -q "^END $t" $log; then
-		tr -d '\r' < $log | grep -E '^(BOOT|MEM|PSS|END|INSTR|ZRAM|SPEED|cpu|platform|machine|SHA2|OpenSSL|BusyBox|Dropbear|READY)|Memory:|sata_sil|BUG|WARNING|Oops|Unable|segfault|ksmbd:' || true
+		tr -d '\r' < $log | grep -E '^(BOOT|MEM|PSS|END|INSTR|KERNEL|ZRAM|SPEED|cpu|platform|machine|SHA2|OpenSSL|BusyBox|Dropbear|READY)|Memory:|sata_sil|BUG|WARNING|Oops|Unable|segfault|ksmbd:' || true
 	else
 		bad "$t did not end"
 		tr -d '\r' < $log | tail -n 80

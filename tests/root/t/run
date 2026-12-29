@@ -39,8 +39,12 @@ up() { cut -d' ' -f1 /proc/uptime; }
 # end: turn the machine off
 end()
 {
+	dmesg -r | grep -E '^<[0-4]>|Memory:' | grep -v 'cache line size\|drop_caches' |
+	    sed 's/^/KERNEL /'
 	echo "END $t $(up)"
 	sync
+	# the port is slow, and what is still in it would be lost
+	sleep 5
 	poweroff -f
 	sleep 60
 }
