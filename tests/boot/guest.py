@@ -33,7 +33,9 @@ class Guest:
         Guest.n += 1
         self.log = f"{W}/boot{Guest.n}.log"
         a = shlex.split(E.get("QEMU", "qemu-system-ppc")) + shlex.split(E.get("QEMU_ARGS", ""))
-        a += ["-M", "pegasos2", "-cpu", "750cxe_v3.1b", "-m", "64", "-display", "none",
+        # With the usual 1 GB of translated code, the zeros for a page that has held
+        # many programs take QEMU minutes, and the guest stands still.
+        a += ["-accel", "tcg,tb-size=32", "-M", "pegasos2", "-cpu", "750cxe_v3.1b", "-m", "64", "-display", "none",
               "-serial", "file:" + self.log, "-monitor", "none", "-no-reboot",
               "-kernel", E["KERNEL"], "-initrd", E["IRD"],
               "-append", "console=ttyS0 panic=1 loglevel=4 " + args,
