@@ -12,7 +12,7 @@ q = subprocess.Popen(["qemu-system-ppc", "-M", "pegasos2", "-cpu", "750cxe_v3.1b
     "-device", "sii3112,id=sata", "-drive", "if=none,id=d0,format=raw,file=" + disk,
     "-device", "ide-hd,drive=d0,bus=sata.0",
     "-chardev", f"socket,id=pic,path={SOCK},server=on,wait=off",
-    "-device", "isa-serial,chardev=pic,iobase=0x2f8,irq=3"])
+    "-device", "isa-serial,chardev=pic,iobase=0x3e8,irq=5"])
 
 def plug():
     for _ in range(50):
@@ -77,7 +77,7 @@ for e, want in ("power", "power 1"), ("copy", "copy 2"), ("reset", "reset 3"), (
 check("a PIC that is gone cannot be told", line("BEEP gone"), "rc 0")
 check("a PIC that is back", line("BEEP back"), "rc 0")
 check("all that was sent", sent, [77, 81, 76, 77, 80, 81, 84, 85, 86, 87, 88, 89, 80, 80, 89, 76])
-check("stop", (line("STOP") or "")[:4], "rc 0")
+check("stop", line("STOP"), "rc 0, left 0")
 check("the button turns the NAS off", line("POWEROFF"), "")
 check("the end", line("END"), "")
 sys.exit(bad != 0)

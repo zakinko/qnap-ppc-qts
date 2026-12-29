@@ -4,7 +4,8 @@
 P=/run/tspic.pid
 case $1 in
 start)
-	start-stop-daemon -S -b -m -p $P -x /usr/sbin/tspic -- -d "${PIC_TTY:-/dev/ttyS1}"
+	setsid /usr/sbin/tspic -d "${PIC_TTY:-/dev/ttyS1}" < /dev/null > /dev/null 2>&1 &
+	echo $! > $P
 	n=0
 	until tspic power-on 2>/dev/null; do
 		n=$((n + 1))
@@ -18,7 +19,9 @@ stop)
 	tspic beep
 	tspic status-off
 	tspic power-blink
-	start-stop-daemon -K -p $P -x /usr/sbin/tspic
+	p=$(cat $P 2>/dev/null)
+	# the number may have gone to another program
+	case $(readlink "/proc/$p/exe") in */tspic) kill "$p" ;; esac
 	rm -f $P
 	;;
 *)

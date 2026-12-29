@@ -6,8 +6,8 @@ mount -t tmpfs tmpfs /var
 exec < /dev/console > /dev/console 2>&1
 say() { echo "$@"; }
 # the port of the PIC of the test, which the firmware of the pegasos2 does not know
-say SETSERIAL $(setserial /dev/ttyS1 port 0x2f8 irq 3 baud_base 115200 autoconfig 2>&1; setserial -g /dev/ttyS1)
-grep 02f8 /proc/ioports
+say SETSERIAL $(setserial /dev/ttyS1 port 0x3e8 irq 5 baud_base 115200 autoconfig 2>&1; setserial -g /dev/ttyS1)
+grep 03e8 /proc/ioports
 
 say NODRIVER $(tspic beep 2>&1; echo rc $?)
 say ASK power
@@ -32,10 +32,12 @@ for e in power copy reset noise many damaged gone back; do
 	case $e in gone|back) tspic beep; say BEEP $e rc $? ;; esac
 	sleep 1
 done
-grep '^ *3:' /proc/interrupts
+grep '^ *5:' /proc/interrupts
 /etc/init.d/pic.sh stop
-say STOP rc $? $(tspic beep 2>&1)
-dmesg | grep -iE 'oops|BUG|nobody cared|WARN'
+s=$?; sleep 1
+say STOP rc $s, left $(pidof tspic | wc -w)
+# the i8259 of the pegasos2 has its say about KUAP at boot, with the PIC or without
+dmesg | grep -iE 'oops|BUG:|nobody cared'
 # what the button does on the NAS, with a poweroff that only says so
 mkdir -p /run/b
 printf '#!/bin/sh\necho POWEROFF\n' > /run/b/poweroff
