@@ -32,6 +32,7 @@ steps += [(f"USB_DISK_{b}", D + f"USB_DISK_{b}=", usb("USB")) for b in ("FORMAT"
 steps += [(f"E_SATA_{b}", D + f"E_SATA_{b}=", usb("E_SATA")) for b in ("FORMAT", "EJECT", "QRAID1_RECOVER")]
 steps += [(f"BACKUP {t}", M + "func=sr_main_ok&counter=1&BACKUP=", dict(br_type=t)) for t in ("127", "1", "2", "64")]
 steps += [("RESTORE", M + "func=sr_main_ok&counter=1&RESTORE=", dict(br_type="127")),
+          ("RESET", M + "func=reset_main_ok&counter=1&RESET=", dict(br_type="127")),
           ("LOGO_PIC_REPLACE", M + "count=1&LOGO_PIC_REPLACE=", dict(func="logo_main_ok", LOGO_BUTTON="1")),
           ("UPDATE", "cgi-bin/misc.cgi?count=1&UPDATE=", dict(function="MISC", subfun="UPDATE")),
           ("UPDATE_NOW", "cgi-bin/misc.cgi?function=MISC&subfun=UPDATE_NOW&count=1", None),
@@ -45,13 +46,7 @@ for name, path, form in steps:
     check(name + ": the users are the same", sh(CONF), conf)
     check(name + ": nothing new below the pages", sh(PAGES), pages)
 print(sh("ps; find / -xdev -newer /run/rc.state -type f 2>/dev/null; ls -la /tmp /run; tail -n 40 /var/log/rc.log; dmesg | tail -n 5"))
-print("== RESET")
-print(page(M + "func=reset_main_ok&counter=1&RESET=", dict(br_type="127")))
-time.sleep(10)
-check("RESET: the shares and the table are the same", sh(DATA), data)
-check("RESET: nothing new below the pages", sh(PAGES), pages)
-for p in "admin", "", "administrator", "guest": check(f"RESET: administrator:{p} is no login", page("cgi-bin/index.cgi", None, "administrator:" + p)[0], 401)
-check("RESET: guest:guest is no login", page("cgi-bin/index.cgi", None, "guest:guest")[0], 401)
-print("the page with the password from before:", page("cgi-bin/index.cgi"))
-print(sh(CONF)); print(sh("cut -d: -f1,2 /etc/shadow | cut -c1-20; cat /etc/config/smb.conf | grep -A3 '^\\['; ls -la /etc/config"))
+for p in "admin", "", "administrator", "guest": check(f"administrator:{p} is no login", page("cgi-bin/index.cgi", None, "administrator:" + p)[0], 401)
+check("the password is still that one", page("cgi-bin/index.cgi")[0], 200)
+check("the services run", sh("pidof thttpd ksmbd.mountd | wc -w"), "3")
 done()

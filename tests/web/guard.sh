@@ -52,6 +52,10 @@ t 'the page of the disks by a user' refused taro device.cgi "$D"
 for q in SATA_FORMAT= SATA_FORMAT 'SATA_Disk=1' 'count=1;SATA_FORMAT=' 'count=1%26SATA_FORMAT=' SATA_CHECK= '*'; do
 	t "disks: $q" refused $A device.cgi "$D&$q"
 done
+for q in reset_main_ok sr_main_ok; do
+	t "$q" refused $A misc/misc.cgi "func=$q&counter=1&RESET=" 'br_type=127'
+done
+t 'the button to restart' runs $A misc/misc.cgi 'count=1&RESTART=' 'func=restart_main_ok'
 t 'disks: a form' refused $A device.cgi "$D" 'SATA_FORMAT='
 t 'a plain address' runs $A share.cgi 'function=SHARE&subfun=MAIN&a=x.y/z-1+2'
 for q in 'a=%24(id)' 'a=$(id)' 'a=%60id%60' 'a=`id`' 'a=%22' 'a="' "a='" 'a=%27' 'a=%5c' 'a=\' 'a=%0a' 'a=%0Did' 'a=%00' 'a=%' 'a=%2' 'a=%zz' 'a=%2524x' 'a=%7f'; do

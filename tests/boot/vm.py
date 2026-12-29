@@ -21,7 +21,7 @@ check("another key", "Permission denied (publickey)" in g.ssh("id", user="root",
 for u in "root", "administrator", "admin", "guest":
     r, o = g.ssh("id", user=u, key="none", opts=("PreferredAuthentications=none,password,keyboard-interactive", "NumberOfPasswordPrompts=0"))
     check(f"no password is asked of {u}", "Permission denied (publickey)" in o or o)
-r, o = g.ssh("netstat -ltnu | awk 'NR > 2 { print $1, $4 }' | sort -u; cut -d: -f1,2 /etc/shadow; ps | grep -c [g]etty", user="root")
+r, o = g.ssh("netstat -ltnu 2> /dev/null | awk 'NR > 2 { print $1, $4 }' | sort -u; cut -d: -f1,2 /etc/shadow; ps | grep -c [g]etty", user="root")
 print(o)
 check("only ssh listens, root is locked, and no console", [l for l in o.split("\n") if not l.endswith(":22")], ["root:!", "0"])
 r, o = g.ssh("free | awk '/Mem/ { print $7 }'", user="root")

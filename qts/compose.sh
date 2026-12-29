@@ -105,4 +105,5 @@ rm -f "$root/sbin/halt"
 cp -a "$top/root/." "$root/"
 chown 0:0 "$root"
 chown -R 0:0 "$root/etc" "$root/home" "$root/usr/local" "$q" "$root/sbin"
-chmod 600 "$root/etc/config/shadow" "$root/etc/config/smbpasswd"
+chmod 600 "$root/etc/config/shadow" "$root/etc/config/smbpasswd" \
+    "$root/etc/default_config/shadow" "$root/etc/default_config/smbpasswd"

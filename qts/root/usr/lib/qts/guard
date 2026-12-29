@@ -83,6 +83,12 @@ look()
 }
 case ${cgi##*/} in
 device.cgi) look || refuse 'A disk is made ready in the rescue system, by nas-setup.' ;;
+misc.cgi)
+	# A reset takes the volume away and leaves nobody who can log in.  Saving
+	# the settings is with the passwords in it, for all who know the address.
+	case $QUERY_STRING in
+	*reset_main_ok*|*sr_main_ok*) refuse 'The settings are not saved or reset from here.' ;;
+	esac ;;
 esac
 case $QUERY_STRING in
 *[!A-Za-z0-9_=\&./+-]*) printf '%s' "$QUERY_STRING" | bad ;;

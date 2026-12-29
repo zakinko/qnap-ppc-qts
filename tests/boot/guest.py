@@ -29,6 +29,7 @@ class Guest:
         self.disk, self.user, self.q = disk, user, None
 
     def start(self, args=""):
+        self.kill()
         Guest.n += 1
         self.log = f"{W}/boot{Guest.n}.log"
         a = shlex.split(E.get("QEMU", "qemu-system-ppc")) + shlex.split(E.get("QEMU_ARGS", ""))
