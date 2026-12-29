@@ -79,11 +79,17 @@ class Guest:
         return False
 
     def ended(self, seconds=90):
-        try:
-            self.q.wait(seconds)
-            return True
-        except subprocess.TimeoutExpired:
-            return False
+        # the RTAS of this machine says yes to a reset and does nothing
+        end = time.time() + seconds
+        while time.time() < end:
+            # and a halt would leave the power on
+            if "reboot: System halted" in self.text(): return False
+            if self.q.poll() is not None: return True
+            if "rtas: system-reboot returned" in self.text():
+                self.kill()
+                return True
+            time.sleep(0.5)
+        return False
 
     def kill(self):
         if self.q and self.q.poll() is None:

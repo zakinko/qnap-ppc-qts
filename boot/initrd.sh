@@ -48,6 +48,7 @@ put "$root/usr/sbin/dropbear" usr/sbin/dropbear
 put "$root/usr/sbin/tspic" usr/sbin/tspic
 put "$e2/e2fsck" sbin/e2fsck
 put "$e2/mke2fs" sbin/mke2fs
+cp "$top/qts/root/sbin/halt" "$i/sbin/"
 # the names of busybox that are still free
 (cd "$root" && find bin sbin usr/bin usr/sbin -type l) | while read -r l; do
 	[ ! -e "$i/$l" ] || continue
@@ -68,7 +69,7 @@ echo /bin/sh > "$i/etc/shells"
 ln -s /run/resolv.conf "$i/etc/resolv.conf"
 cp "$keys/authorized_keys" "$keys/hostkey" "$i/etc/ssh/"
 chmod 600 "$i/etc/shadow" "$i/etc/ssh/"*
-chmod 755 "$i/init" "$i"/sbin/net-* "$i/sbin/rescue" "$i"/usr/sbin/nas-*
+chmod 755 "$i/init" "$i"/sbin/net-* "$i/sbin/rescue" "$i/sbin/halt" "$i"/usr/sbin/nas-*
 if [ -n "$mod" ]; then
 	v=$(ls "$mod/lib/modules")
 	f=$(cd "$mod/lib/modules/$v" && find . -name 'e1000.ko')
