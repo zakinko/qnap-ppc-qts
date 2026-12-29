@@ -40,7 +40,8 @@ src main/mbedtls
     > /w/front.log 2>&1 || { tail -n 60 /w/front.log; exit 1; }
 
 src main/lighttpd
-{ ./configure --build="$(gcc -dumpmachine)" --host=$T --prefix=/usr \
+ls
+{ { [ -e configure ] || autoreconf -fi; } && ./configure --build="$(gcc -dumpmachine)" --host=$T --prefix=/usr \
     --libdir=/usr/lib/lighttpd --disable-static --with-openssl \
     --with-mbedtls --without-pcre2 --without-zlib --without-zstd \
     --without-brotli --without-bzip2 CC="$T-gcc --sysroot=$S" AR=$T-ar \
