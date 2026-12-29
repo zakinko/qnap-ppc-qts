@@ -127,6 +127,7 @@ def spellings(f):
     yield from (d + b, d + b + "/", d + b + "/x.gif", d + b + "/../" + b, "/" + d + b, d + "./" + b, d + b + "%00", d + b + "%20", d + b + ".",
                 d + b.replace(".", "%2e"), d + b.replace(".cgi", ".CGI"), d.upper() + b, d + "x/../" + b, d.replace("/", "//") + b,
                 d + b + ";", d + b + "%3f", d + b + "#", d + b[:-4] + "%2ecgi", d + b.replace("c", "%63"), "http://nas" + d + b, d + b + "?x/../../index.html")
+first = ask("/")[1]
 for role, who in ROLES:
     n = collections.Counter()
     for f in cgis:
@@ -138,7 +139,8 @@ for role, who in ROLES:
             st, b = ask(p, who, m, body)
             n[st] += 1
             look("CGI", role, m + " " + p, st, b)
-            if free or not b: continue
+            # .. in the query leads back to the first page, which is for all
+            if free or not b or b == first: continue
             if st == 200 and REFUSED not in b and b"Please log in." not in b and b"There is no such page." not in b and b"not allowed" not in b:
                 wrong("CGI", role, m + " " + p, st, b)
     print("CGIs", role, dict(n), flush=True)
