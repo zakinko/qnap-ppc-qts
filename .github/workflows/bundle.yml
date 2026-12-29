@@ -1,0 +1,51 @@
+name: bundle
+# What the test uses, as one archive to take home for a day.  Only programs
+# built from the aports of Alpine are in it, and nothing of QNAP.
+on:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      W: /home/runner/w
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: mkdir -p "$W"
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/pkgs
+          key: pkgs-${{ hashFiles('ci/aports') }}-
+          restore-keys: pkgs-${{ hashFiles('ci/aports') }}-
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/kernel
+          key: kernel-${{ hashFiles('kernel/**') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/w/extra
+          key: extra-${{ hashFiles('ci/aports', 'ci/extra.sh', 'tests/anon.c') }}
+          fail-on-cache-miss: true
+      - name: dropbear with glibc
+        run: |
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -qy --no-install-recommends gcc-powerpc-linux-gnu libc6-dev-powerpc-cross > /dev/null
+          sh tests/glibc.sh "$W"
+      - run: sh ci/alpine.sh "$W" sh tests/image.sh
+      - run: sh ci/alpine.sh "$W" sh tests/bundle.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundle
+          path: /home/runner/w/bundle.tgz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
