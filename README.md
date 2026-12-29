@@ -50,9 +50,46 @@ beeper and the buttons. It is a program and not a driver, as the kernel has litt
 room left in the flash. `tests/pic` plays the PIC, on a pty and on the second
 serial port of a guest; the `pic` workflow runs both.
 
-The workflows are started by hand: `base`, `extra` and `kernel` leave what they
+## Start, stop and rescue
+
+The flash holds the kernel and a small initrd, and U-Boot is not touched. The
+initrd starts `root.sqsh` from the first partition of the disk when its SHA-256 is
+the one that was installed, or else `root.old.sqsh`. Then come ssh, the volume,
+the pages, SMB and the PIC. ssh waits for none of the others, and a step that
+fails or hangs does not keep the next from its start; `/run/rc.state` says how
+each went. Without the volume SMB does not start. On the way down the order is
+the other one, and the file systems are unmounted before the power goes off.
+
+Without a disk, or without a root that is whole, the initrd stays and is a small
+system with ssh, `e2fsck` and what makes a new disk. There is no password in it
+and no login without one: `boot/initrd.sh` puts the public key of the owner into
+the initrd, and a host key, and makes no initrd without them. So the initrd of
+each owner is his own, and it is not to be given to others.
+
+```
+dropbearkey -t ed25519 -f keys/hostkey        # keys/authorized_keys is yours
+sh boot/initrd.sh ROOT E2FS keys ird.xz MODULES
+
+ssh root@nas nas-setup /dev/sda ERASE         # refuses a disk that is not empty
+ssh root@nas nas-install $(sha256sum < root.sqsh | cut -c1-64) < root.sqsh
+ssh root@nas reboot
+ssh administrator@nas nas-password administrator   # and the password on a line
+```
+
+The address comes from DHCP, or is 169.254.100.100 when nobody answers.
+
+`tests/boot` goes this way in a guest with programs of its own in the place of
+those of QNAP, and then breaks the volume, the root and the partition table.
+`tests/qts` does the same with the real pages, and is for the machine of the
+owner. `tests/web` asks for everything that the server could give, as nobody, as
+a user and as the administrator; see [its README](tests/web/README.md).
+
+## Workflows
+
+`web` runs when the check in front of the pages or its tests change: it takes a
+minute and builds nothing. The others are started by hand: `base`, `extra` and `kernel` leave what they
 build in the cache, `test` uses it, `look` shows how far a kernel
-comes, and `bundle` keeps the parts of the test for a day to run it at home.
+comes, `boot` runs `tests/boot`, and `bundle` keeps the parts of the test for a day to run it at home.
 
 ## Licence
 
