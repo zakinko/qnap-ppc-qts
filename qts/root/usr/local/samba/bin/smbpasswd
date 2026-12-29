@@ -9,11 +9,13 @@
 #
 # An empty password is not a password: such a user has no access.
 
+# a CGI has a short PATH
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 umask 077
 db=/etc/config/ksmbdpwd.db
 drop()
 {
-	[ ! -e $db ] || ksmbd.adduser -d -i $db "$1" > /dev/null 2>&1
+	[ ! -e $db ] || ksmbd.adduser -d -P $db "$1" > /dev/null 2>&1
 	ksmbd.control -r > /dev/null 2>&1
 }
 case $1 in
@@ -40,10 +42,10 @@ if [ -z "$2" ]; then
 	drop "$1"
 	exit 1
 fi
-if [ -e $db ] && ksmbd.adduser -u -i $db -p "$2" "$1" > /dev/null 2>&1; then
+if [ -e $db ] && ksmbd.adduser -u -P $db -p "$2" "$1" > /dev/null 2>&1; then
 	:
 else
-	ksmbd.adduser -a -i $db -p "$2" "$1" > /dev/null || exit 1
+	ksmbd.adduser -a -P $db -p "$2" "$1" > /dev/null || exit 1
 fi
 ksmbd.control -r > /dev/null 2>&1
 exit 0

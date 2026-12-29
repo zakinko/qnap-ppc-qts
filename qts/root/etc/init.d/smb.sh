@@ -3,6 +3,7 @@
 # smb.sh: ksmbd in the place of Samba 3.0.  The programs of QNAP write smb.conf
 # and call this.
 
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 conf=/etc/config/smb.conf
 out=/etc/ksmbd/ksmbd.conf
 db=/etc/config/ksmbdpwd.db
@@ -11,7 +12,8 @@ make_conf()
 {
 	umask 077
 	mkdir -p /etc/ksmbd
-	ksmbd-conf $conf > $out.new && mv $out.new $out
+	# this must not change under a reader, nor by two at once
+	ksmbd-conf /etc/passwd /etc/group $conf > $out.$$ && mv $out.$$ $out
 	[ -e $db ] || : > $db
 }
 start()
@@ -24,10 +26,12 @@ start()
 	modprobe ipv6 2>/dev/null
 	modprobe ksmbd
 	ksmbd.mountd -C $out -P $db
+	inotifyd /usr/sbin/ksmbd-watch /etc/config:wy &
 	echo "Starting SMB services: ksmbd."
 }
 stop()
 {
+	killall inotifyd 2>/dev/null
 	ksmbd.control -s > /dev/null 2>&1
 	echo "Shutting down SMB services: ksmbd."
 }
@@ -35,7 +39,8 @@ stop()
 make_conf
 case $1 in
 start) start ;;
+reload) ksmbd.control -r > /dev/null ;;
 stop) stop ;;
 restart) stop; sleep 1; start ;;
-*) echo "Usage: smb.sh {start|stop|restart}"; exit 1 ;;
+*) echo "Usage: smb.sh {start|stop|restart|reload}"; exit 1 ;;
 esac

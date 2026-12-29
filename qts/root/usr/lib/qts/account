@@ -1,0 +1,60 @@
+#!/bin/sh
+#
+# account: adduser and passwd as the programs of QNAP call them.
+#
+#	adduser [OPTIONS] -p PASSWORD USER
+#	passwd -p PASSWORD USER
+#
+# Their busybox takes an empty password, with which anybody then comes in, and
+# hashes the others without a salt.  So it gets no password from here: the hash
+# is made and put in here, and an empty password locks the user.
+
+box=/usr/lib/qts/busybox
+me=${0##*/}
+shadow=/etc/config/shadow
+# a CGI has a short PATH
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+
+pass=
+have=
+user=
+n=$#
+while [ $n -gt 0 ]; do
+	a=$1
+	shift
+	n=$((n - 1))
+	if [ "$a" = -p ]; then
+		[ $n -gt 0 ] || exit 1
+		pass=$1
+		have=1
+		shift
+		n=$((n - 1))
+		continue
+	fi
+	set -- "$@" "$a"
+	user=$a
+done
+if [ -z "$have" ]; then
+	exec $box "$me" "$@"
+fi
+case $user in
+''|-*|*:*) exit 1 ;;
+esac
+if [ "$me" = adduser ]; then
+	$box adduser -D "$@" || exit
+fi
+if [ -n "$pass" ]; then
+	# MD5 is the best that the crypt() of uClibc 0.9.27 has
+	hash=$(printf '%s\n' "$pass" | openssl passwd -1 -stdin) || hash='!'
+else
+	hash='!'
+fi
+new=$shadow.$$
+U=$user H=$hash awk -F: '
+BEGIN { OFS = ":" }
+$1 == ENVIRON["U"] { $2 = ENVIRON["H"]; seen = 1 }
+{ print }
+END { if (!seen) print ENVIRON["U"], ENVIRON["H"], 14233, 0, 99999, 7, "", "", "" }
+' $shadow > $new && mv $new $shadow || { rm -f $new; exit 1; }
+[ "$hash" != '!' ]

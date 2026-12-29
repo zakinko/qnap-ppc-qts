@@ -46,11 +46,19 @@ for f in bin/adduser bin/addgroup bin/deluser bin/delgroup usr/bin/passwd; do
 	    "$root/sbin/${f##*/}"
 	ln -s /usr/lib/qts/busybox "$root/$f"
 done
+ln -sf /usr/lib/qts/account "$root/bin/adduser"
+ln -sf /usr/lib/qts/account "$root/usr/bin/passwd"
 
 # the settings
 cp -a "$ird/etc/default_config" "$root/etc/"
 rm -rf "$root/etc/config"
 cp -a "$ird/etc/default_config" "$root/etc/config"
+# the password of guest is known to all
+sed -i 's/^guest:[^:]*:/guest:!:/' "$root/etc/default_config/shadow" \
+    "$root/etc/config/shadow"
+# and so are those of SMB, which nothing reads any more
+: > "$root/etc/config/smbpasswd"
+: > "$root/etc/default_config/smbpasswd"
 for f in passwd group shadow; do
 	rm -f "$root/etc/$f"
 	ln -s "config/$f" "$root/etc/$f"
@@ -68,5 +76,6 @@ done
 
 # what is ours in the place of theirs
 cp -a "$top/root/." "$root/"
+chown 0:0 "$root"
 chown -R 0:0 "$root/etc" "$root/home" "$root/usr/local" "$q" "$root/sbin"
 chmod 600 "$root/etc/config/shadow" "$root/etc/config/smbpasswd"

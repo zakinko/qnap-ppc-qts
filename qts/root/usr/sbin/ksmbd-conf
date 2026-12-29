@@ -1,11 +1,29 @@
 #!/usr/bin/awk -f
 #
-# ksmbd-conf SMB.CONF: write ksmbd.conf from the smb.conf that the programs of
-# QNAP keep.  Only what is named here is taken.  A share always wants a user
-# with a password, whatever the file says of guests: the default of 1.2.1 lets
-# everybody in.
+# ksmbd-conf /etc/passwd /etc/group SMB.CONF: write ksmbd.conf from the smb.conf
+# that the programs of QNAP keep.  Only what is named here is taken.  A share
+# always wants a user with a password, whatever the file says of guests: the
+# default of 1.2.1 lets everybody in.  Groups are written out as their users, as
+# ksmbd does not know those who have a group only as their first one.
 
 function trim(s) { gsub(/^[ \t]+|[ \t\r]+$/, "", s); return s }
+
+# users LIST: the names in LIST, groups replaced, without the quotes
+function users(list,   n, i, a, u, out) {
+	n = split(list, a, ",")
+	out = ""
+	for (i = 1; i <= n; i++) {
+		u = trim(a[i])
+		gsub(/"/, "", u)
+		if (u ~ /^[@+&]/) {
+			u = member[substr(u, 2)]
+			sub(/,$/, "", u)
+		}
+		if (u != "")
+			out = out (out == "" ? "" : ",") u
+	}
+	return out
+}
 
 BEGIN {
 	split("workgroup|server string|veto files|valid users|invalid users|" \
@@ -13,6 +31,17 @@ BEGIN {
 	for (i in a) take[a[i]] = 1
 	global["workgroup"] = global["server string"] = 1
 	print "; made by ksmbd-conf"
+}
+FNR == 1 { file++ }
+file == 1 {
+	split($0, a, ":")
+	first[a[4]] = first[a[4]] a[1] ","
+	next
+}
+file == 2 {
+	split($0, a, ":")
+	member[a[1]] = first[a[3]] a[4]
+	next
 }
 /^[ \t]*[;#]/ { next }
 /^[ \t]*\[/ {
@@ -41,5 +70,13 @@ BEGIN {
 		k = "browseable"
 	if (!(k in take) || v == "" || (inglobal && !(k in global)))
 		next
+	if (k ~ / users$| list$/) {
+		v = users(v)
+		# a list of nobody is not the same as no list
+		if (v == "")
+			v = k == "valid users" ? "root" : ""
+		if (v == "")
+			next
+	}
 	printf "\t%s = %s\n", k, v
 }
