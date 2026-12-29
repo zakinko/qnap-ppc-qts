@@ -20,7 +20,7 @@ chown -R 0:0 .
     --disable-imager --disable-resizer --disable-defrag --disable-uuidd \
     --disable-tdb --without-libarchive BUILD_CC=gcc \
     CC="$T-gcc --sysroot=$S" AR=$T-ar RANLIB=$T-ranlib STRIP=$T-strip LD=$T-ld \
-    CFLAGS="-Os -ffunction-sections -fdata-sections -fstack-protector-strong" \
+    CFLAGS="-Os -D_FILE_OFFSET_BITS=64 -ffunction-sections -fdata-sections -fstack-protector-strong" \
     LDFLAGS="-Wl,--gc-sections" && make -j"$(nproc)" libs &&
     make -j"$(nproc)" -C e2fsck e2fsck && make -j"$(nproc)" -C misc mke2fs mke2fs.conf; } \
     >> /w/e2fs.log 2>&1 || { tail -n 60 /w/e2fs.log; exit 1; }

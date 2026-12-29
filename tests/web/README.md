@@ -10,7 +10,7 @@ of QNAP, so the rest is for the machine of the owner. Make the root with
 `qts/compose.sh`, start it, and then:
 
 ```
-(cd ROOT/home/httpd && find . \( -type d -printf '%p/\n' \) -o -printf '%p\n') > tree
+(cd ROOT/home/httpd && { find . -type d | sed 's,$,/,'; find . ! -type d; }) > tree
 ssh administrator@nas sh -s < tests/web/plant.sh
 python3 tests/web/audit.py nas 6000 tree administrator:PASSWORD taro:PASSWORD
 ```

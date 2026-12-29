@@ -3,8 +3,7 @@
 Asks the server for all that it could give, as nobody, as a user, and as the
 administrator, and looks for what the one who asks must not see.
 
-TREE is the output of "find . ( -type d -printf '%p/\\n' ) -o -printf '%p\\n'" in
-the directory of the pages.  The guest has files with the word of MARK in them
+TREE has all below the directory of the pages, a directory with a / at the end.  The guest has files with the word of MARK in them
 in all places that are not for the pages (see plant.sh); the word must never
 come back, to nobody."""
 import base64, collections, re, socket, sys, time

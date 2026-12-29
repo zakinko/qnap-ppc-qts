@@ -35,5 +35,5 @@ sh "$top/qts/compose.sh" "$ird" "$ext" "$T/w/r"
 chown -R 0:0 "$T/w/r/root"
 rm -f root.sqsh
 mksquashfs "$T/w/r" root.sqsh -comp zstd -b 128K -noappend -quiet > /dev/null
-(cd "$T/w/r/home/httpd" && find . \( -type d -printf '%p/\n' \) -o -printf '%p\n') > tree
+(cd "$T/w/r/home/httpd" && { find . -type d | sed 's,$,/,'; find . ! -type d; }) > tree
 ls -l root.sqsh ird.xz tree
