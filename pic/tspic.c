@@ -193,9 +193,9 @@ tty_open(const char *path)
 		goto bad;
 	cfmakeraw(&t);
 	/* a break or a wrong stop bit gets a mark, and not the look of a byte */
-	t.c_iflag &= ~(IGNBRK | IGNPAR | IXON | IXOFF);
+	t.c_iflag &= ~(tcflag_t)(IGNBRK | IGNPAR | IXON | IXOFF);
 	t.c_iflag |= PARMRK | INPCK;
-	t.c_cflag &= ~(CSIZE | CSTOPB | PARENB | CRTSCTS | HUPCL);
+	t.c_cflag &= ~(tcflag_t)(CSIZE | CSTOPB | PARENB | CRTSCTS | HUPCL);
 	t.c_cflag |= CS8 | CREAD | CLOCAL;
 	t.c_cc[VMIN] = 1;
 	t.c_cc[VTIME] = 0;

@@ -29,6 +29,9 @@ rm -rf "$root/home/httpd/cgi-bin/hwtest" "$root/home/httpd/Qdownload" \
     "$root/home/httpd/cgi-bin/Qdownload" "$root/home/Qhttpd" \
     "$root/home/httpd/cgi-bin/Qmultimedia" "$root/home/httpd/Qmultimedia" \
     "$root/home/httpd/console.cgi"
+# The file manager has a link to /share below the pages, and the server gives
+# what is behind it to everyone who has a login, whoever may use the share.
+rm -rf "$root/home/httpd/cgi-bin/filemanager" "$root/home/httpd/Qfilemanager"
 # a password with $(...) in it is run by the CGI as root: look at the input first
 (cd "$root/home/httpd" && find . -name '*.cgi' -type f) | while read -r f; do
 	mkdir -p "$q/cgi/${f%/*}"
@@ -74,6 +77,9 @@ done
 mkdir -p "$root/etc/logs" "$root/etc/init.d"
 ln -sf config/smb.conf "$root/etc/smb.conf"
 cp -a "$ird"/etc/init.d/thttpd.sh "$root/etc/init.d/"
+# any file that may be executed was a CGI
+sed -i "s/-c '\*\*\.\*'/-c '**.cgi'/" "$root/etc/init.d/thttpd.sh"
+grep -q -- "-c '\*\*\.cgi'" "$root/etc/init.d/thttpd.sh"
 
 # the empty directories that they expect
 mkdir -p "$root/share/external" "$root/mnt/HDA_ROOT" "$root/mnt/ext" \
