@@ -15,12 +15,13 @@ su b -c 'cd /w/aports/main/e2fsprogs && abuild fetch verify unpack prepare' \
     > /w/e2fs.log 2>&1 || { tail -n 40 /w/e2fs.log; exit 1; }
 cd /w/aports/main/e2fsprogs/src/e2fsprogs-*/
 chown -R 0:0 .
-{ ./configure --build="$(gcc -dumpmachine)" --host=$T --disable-nls \
+# musl has lseek64 as a macro, which configure does not see; off_t has 64 bits
+{ ac_cv_func_lseek64=yes ./configure --build="$(gcc -dumpmachine)" --host=$T --disable-nls \
     --enable-libuuid --enable-libblkid --disable-fuse2fs --disable-debugfs \
     --disable-imager --disable-resizer --disable-defrag --disable-uuidd \
     --disable-tdb --without-libarchive BUILD_CC=gcc \
     CC="$T-gcc --sysroot=$S" AR=$T-ar RANLIB=$T-ranlib STRIP=$T-strip LD=$T-ld \
-    CFLAGS="-Os -D_FILE_OFFSET_BITS=64 -ffunction-sections -fdata-sections -fstack-protector-strong" \
+    CFLAGS="-Os -D_LARGEFILE64_SOURCE -ffunction-sections -fdata-sections -fstack-protector-strong" \
     LDFLAGS="-Wl,--gc-sections" && make -j"$(nproc)" libs &&
     make -j"$(nproc)" -C e2fsck e2fsck && make -j"$(nproc)" -C misc mke2fs mke2fs.conf; } \
     >> /w/e2fs.log 2>&1 || { tail -n 60 /w/e2fs.log; exit 1; }
